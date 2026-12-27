@@ -232,7 +232,8 @@
         "items": [
           "Google Cloud Platform",
           "Vertex AI",
-          "Vercel"
+          "Vercel",
+          "Cloudflare Workers"
         ]
       },
       {
@@ -243,7 +244,8 @@
           "Express.js",
           "Flutter",
           "Next.js",
-          "TypeScript"
+          "TypeScript",
+          "Vite"
         ]
       },
       {
@@ -261,7 +263,8 @@
           "PostgreSQL",
           "Power BI",
           "Report Builder",
-          "Supabase"
+          "Supabase",
+          "Multi-tenant architecture with row-level security"
         ]
       },
       {
