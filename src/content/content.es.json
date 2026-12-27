@@ -307,7 +307,7 @@
   "credentials": {
     "title": "Formación y reconocimientos.",
     "eduLabel": "Formación",
-    "certLabel": "Certificaciones",
+    "certLabel": "Certificaciones y cursos",
     "langLabel": "Idiomas",
     "beyondLabel": "Más allá de la pantalla",
     "education": [
@@ -347,7 +347,11 @@
         "issuer": "Certiprof"
       },
       {
-        "name": "Seguridad de la Información ISO 27001",
+        "name": "IA Generativa para Marketing (GAIFMPC)",
+        "issuer": "Certiprof"
+      },
+      {
+        "name": "Taller Básico de Seguridad ISO 27001",
         "issuer": "Seguridad Cero",
         "year": "2024"
       }
