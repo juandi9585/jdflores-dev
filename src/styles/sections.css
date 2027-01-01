@@ -1624,10 +1624,10 @@
 
 
 /* =====================================================================
-   PROJECTS — the reel. The section opens with a leader (title, sentence,
-   counter, transport) ahead of a track of frames. Wide: the leader holds
-   still and the track runs off the right edge. Narrow: a title-and-counter
-   row over a one-slide-per-swipe carousel, transport under the thumb.
+   PROJECTS — the reel. One endless carousel at every size: the active frame
+   in the middle, its neighbours receding at both sides, its caption below.
+   Wide: a leader (title, sentence, counter, transport) stands beside it.
+   Narrow: a title-and-counter row above it, transport under the thumb.
    ===================================================================== */
 .projects {
   overflow-x: clip;
@@ -1639,7 +1639,6 @@
   }
 }
 .reel {
-  --reel-h: min(560px, 62vh);
   --frame-r: 16px;
 }
 
@@ -1662,13 +1661,45 @@
   outline: 2px solid var(--amber);
   outline-offset: 2px;
 }
+/* every project shares the first page's cell and is moved to its own (Projects.tsx);
+   the empty pages are what the track snaps to */
+.reel__strip {
+  flex: none;
+  display: grid;
+  width: calc(100% * var(--pages));
+  grid-template-columns: repeat(var(--pages), 1fr);
+  /* a neighbour must not lengthen the scroll: fanOut() counts on exact pages */
+  overflow-x: clip;
+}
+/* whole pixels: Safari rounds some of the pages and not others, and over the laps
+   the carousel ended up 40px off centre */
+@supports (width: round(down, 100%, 1px)) {
+  .reel__strip {
+    width: calc(round(down, 100%, 1px) * var(--pages));
+  }
+}
+.reel__page {
+  grid-row: 1;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
 .reel__item {
-  flex: 0 0 auto;
+  grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-s);
-  scroll-snap-align: start;
+  align-items: center;
+  gap: var(--space-xs);
   min-width: 0;
+  /* the active page is on top, but its empty sides let a tap reach the neighbours */
+  position: relative;
+  pointer-events: none;
+}
+.reel__item > * {
+  pointer-events: auto;
+}
+.reel__item[data-far] > .reel__frame {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---- frame ---- */
@@ -1678,6 +1709,8 @@
   /* the aspect ratio belongs to the picture, not to picture plus border:
      otherwise the video is cropped at the sides to fill what the border took */
   box-sizing: content-box;
+  width: calc(var(--band) * 390 / 844);
+  aspect-ratio: 390 / 844;
   background: var(--ink-2);
   border: var(--frame-b, 1px) solid var(--line);
   border-radius: var(--frame-r);
@@ -1685,6 +1718,24 @@
 .reel__frame[data-frame='desktop'] {
   --frame-r: 12px;
   box-sizing: border-box;
+  width: var(--fw);
+  aspect-ratio: 16 / 10;
+  /* centred in the same band, so the name below never moves */
+  margin-block: calc((var(--band) - var(--fw) / 1.6) / 2);
+}
+/* dims a neighbour while keeping it opaque, so crossing cards never show through each other */
+.reel__frame::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--frame-b, 1px));
+  border-radius: inherit;
+  background: var(--ink);
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.reel__item[data-active] > .reel__frame::after {
+  opacity: 0;
 }
 .reel__poster,
 .reel__video {
@@ -1848,7 +1899,10 @@
   display: inline-block;
   width: 0.5em;
 }
-.reel--narrow .reel__item:not([data-active]) .reel__badge-text {
+.reel__item:not([data-active]) .reel__zoom {
+  cursor: pointer;
+}
+.reel__item:not([data-active]) .reel__badge-text {
   transition: none;
 }
 /* a transition, not a long keyframe: width is laid out on every frame it moves */
@@ -1941,15 +1995,11 @@
   width: 18px;
   height: 18px;
 }
-.reel__ctrl:hover:not(:disabled) {
+.reel__ctrl:hover {
   border-color: var(--amber-line);
 }
-.reel__ctrl:active:not(:disabled) {
+.reel__ctrl:active {
   opacity: 0.65;
-}
-.reel__ctrl:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 .reel__title {
   font-family: var(--font-head);
@@ -1971,13 +2021,17 @@
   white-space: nowrap;
 }
 
-/* ---- wide: leader beside a track that bleeds off the right ---- */
+/* ---- wide: leader beside the carousel ---- */
 .reel--wide {
+  /* the whole section fits a laptop's first screen under the nav: the clip takes
+     what the caption leaves */
+  --band: clamp(280px, 100svh - 17rem, 560px);
+  --fw: min(62%, var(--band) * 1.6);
   display: grid;
-  grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
   column-gap: var(--space-l);
-  /* the track runs to the viewport's right edge; the section clips the few px
-     a scrollbar's width adds */
+  /* the carousel runs to the viewport's right edge, for the outer cards to show;
+     the section clips the few px a scrollbar's width adds */
   margin-right: calc(-1 * max(var(--gutter), (100vw - var(--container)) / 2 + var(--gutter)));
 }
 .reel--wide .reel__leader {
@@ -2000,17 +2054,6 @@
   flex-direction: column;
   gap: var(--space-s);
 }
-.reel__progress {
-  height: 1px;
-  background: var(--line);
-}
-.reel__progress span {
-  display: block;
-  height: 100%;
-  background: var(--bone);
-  transform-origin: left center;
-  transition: transform var(--dur-slow) var(--ease-arrive);
-}
 .reel__row {
   display: flex;
   align-items: center;
@@ -2021,45 +2064,32 @@
   gap: var(--space-2xs);
 }
 .reel--wide .reel__track {
-  gap: var(--space-l);
-  padding-left: 8px;
-  padding-right: var(--gutter);
-  scroll-padding-left: 8px;
-}
-.reel--wide .reel__strip {
-  display: contents;
-}
-.reel--wide .reel__item {
-  width: max(calc(var(--reel-h) * 390 / 844), 17rem);
-}
-.reel--wide .reel__item[data-frame='desktop'] {
-  width: calc(var(--reel-h) * 1.6);
+  /* the outer cards dissolve instead of being cut by the leader */
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
 }
 .reel--wide .reel__frame {
-  height: var(--reel-h);
-  width: calc(var(--reel-h) * 390 / 844);
-  opacity: 0.6;
-  transition:
-    border-color var(--dur) var(--ease-out),
-    opacity var(--dur) var(--ease-out);
-}
-.reel--wide .reel__frame[data-frame='desktop'] {
-  width: 100%;
-}
-.reel--wide .reel__cap {
-  flex: 1;
-}
-.reel--wide .reel__links {
-  margin-top: auto;
+  transition: border-color var(--dur) var(--ease-out);
 }
 .reel--wide .reel__item[data-active] .reel__frame {
-  opacity: 1;
   border-color: var(--amber);
 }
+.reel--wide .reel__cap {
+  max-width: 58ch;
+  padding-inline: var(--space-s);
+  align-items: center;
+  text-align: center;
+}
+.reel--wide .reel__dots {
+  justify-content: flex-start;
+}
+@media (hover: hover) {
+  .reel__item:not([data-active]) > .reel__frame:hover::after {
+    opacity: 0.2;
+  }
+}
 
-/* only the active frame, or the one under the pointer, offers to enlarge */
-.reel--narrow .reel__item:not([data-active]) .reel__badge,
-.reel--wide .reel__item:not([data-active]) .reel__zoom:not(:hover, :focus-visible) .reel__badge {
+/* only the active frame offers to enlarge */
+.reel__item:not([data-active]) .reel__badge {
   opacity: 0;
 }
 
@@ -2069,6 +2099,7 @@
      the project's name, up to four lines of text and the action bar have their place.
      Seeing it large is what enlarging is for */
   --band: clamp(264px, 100svh - 20.75rem, 620px);
+  --fw: min(80vw, var(--band) * 1.6);
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
@@ -2091,53 +2122,8 @@
   /* bleed to the screen edges so a swipe is not clipped at the gutter */
   margin-inline: calc(-1 * var(--gutter));
 }
-.reel--narrow .reel__strip {
-  flex: none;
-  display: flex;
-  /* the last frame's right neighbour must not lengthen the scroll: fanOut() counts on exact pages */
-  overflow-x: clip;
-}
 .reel--narrow .reel__item {
-  flex: 1 1 0;
   padding-inline: var(--gutter);
-  align-items: center;
-  gap: var(--space-xs);
-  scroll-snap-stop: always;
-  /* the active page is on top, but its empty sides let a tap reach the neighbours */
-  position: relative;
-  pointer-events: none;
-}
-.reel--narrow .reel__item > * {
-  pointer-events: auto;
-}
-.reel--narrow .reel__item[data-far] > .reel__frame {
-  opacity: 0;
-  pointer-events: none;
-}
-.reel--narrow .reel__frame {
-  width: calc(var(--band) * 390 / 844);
-  aspect-ratio: 390 / 844;
-}
-/* dims a neighbour while keeping it opaque, so crossing cards never show through each other */
-.reel--narrow .reel__frame::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--frame-b, 1px));
-  border-radius: inherit;
-  background: var(--ink);
-  opacity: 0.5;
-  pointer-events: none;
-  transition: opacity var(--dur) var(--ease-out);
-}
-.reel--narrow .reel__item[data-active] > .reel__frame::after {
-  opacity: 0;
-}
-.reel--narrow .reel__frame[data-frame='desktop'] {
-  --fw: min(80vw, var(--band) * 1.6);
-  width: var(--fw);
-  aspect-ratio: 16 / 10;
-  /* centred in the same band, so the name below never moves */
-  margin-block: calc((var(--band) - var(--fw) / 1.6) / 2);
 }
 .reel--narrow .reel__cap {
   align-self: stretch;
@@ -2179,7 +2165,7 @@
   .reel__link:hover .reel__link-icon {
     transform: none;
   }
-  .reel__ctrl:hover:not(:disabled) {
+  .reel__ctrl:hover {
     border-color: var(--line);
   }
 }

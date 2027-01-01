@@ -648,10 +648,6 @@
   border: var(--plate-edge);
   box-shadow: var(--plate-lift);
 }
-:root[data-theme='light'] .reel__progress {
-  border-radius: 999px;
-}
-:root[data-theme='light'] .reel__progress span,
 :root[data-theme='light'] .reel__dots span[data-on] {
   background: var(--water);
 }

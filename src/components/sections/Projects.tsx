@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useReveal } from '../../hooks/useReveal'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
@@ -6,12 +6,15 @@ import { useWideViewport } from '../../hooks/useMediaQuery'
 import type { Project } from '../../i18n/content'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Close, Expand } from '../ui/Icon'
 
-/* Composition: the reel. The section opens the way a film does, with a leader
-   (title, one sentence, a counter and the transport) ahead of the frames. On a
-   desktop the leader sits still while one horizontal track of frames runs off
-   the right edge, the next one cut so it reads as more. On a phone the leader
-   becomes a single title-and-counter row and the track becomes a carousel that
-   still swipes, one slide per swipe, with the transport under the thumb.
+/* Composition: the reel. One carousel at every size: the active frame in the
+   middle, its neighbours receding at both sides, its caption below. On a desktop
+   a leader (title, sentence, counter, transport) stands beside it; on a phone it
+   becomes a title-and-counter row, with the transport under the thumb.
+
+   It is a closed ring that scrolls natively. The track is LAPS turns of empty
+   pages to snap to, and it opens in the middle one; every project is drawn on
+   whichever lap puts it nearest the active page. A project changes lap half a ring
+   away, out of sight, so no video is cloned and the scroll position never jumps.
 
    Video: only the active frame plays, and only while the section is on screen;
    the others rest on their poster. Two videos decoding at once halved the frame
@@ -47,57 +50,94 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 /** pages between two frames on the closed ring: the first has the last one at its left */
 const ring = (i: number, at: number, n: number) => i - at - n * Math.round((i - at) / n)
 
-/* On a phone the neighbours stand behind the active frame, at both sides. Each
-   page of the carousel still scrolls as usual; only its frame is drawn nearer.
-   The browser itself ties the frames to the scroll (ScrollTimeline), and only the
-   few that can be seen: nothing here runs per frame. Moving them from a scroll
-   event lands a frame late and the cards shake; that path is only the fallback. */
-function fanOut(tr: HTMLElement) {
-  const w = tr.clientWidth
+/* ponytail: a long ring, not an endless one. It opens with 20 whole turns either way;
+   if anyone ever gets to the end, jump back a whole number of turns while it rests. */
+const LAPS = 40
+/** measured on a page, not on the track: a fraction of a pixel adds up over the laps */
+const pageWidth = (tr: HTMLElement) => tr.querySelector('.reel__page')!.getBoundingClientRect().width
+
+/* The neighbours stand beside the active frame. Each page of the carousel still
+   scrolls as usual; only its frame is drawn nearer. The browser itself ties the
+   frames to the scroll (ScrollTimeline), and only the few that can be seen: nothing
+   here runs per frame. Moving them from a scroll event lands a frame late and the
+   cards shake; that path is only the fallback. */
+function fanOut(tr: HTMLElement, wide: boolean) {
+  const w = pageWidth(tr)
   const frames = [...tr.querySelectorAll<HTMLElement>('.reel__frame')]
   const widths = frames.map((f) => f.offsetWidth)
   const n = frames.length
+  const last = n * LAPS - 1
+  const reach = wide ? 2 : 1
   const step = Math.min(w * 0.36, 260)
-  const pose = (i: number, at: number) => {
-    const near = ring(i, at, n)
+  const size = (far: number) => 1 - Math.min(far, reach) * 0.14
+  const width = (i: number) => widths[((i % n) + n) % n]
+
+  /** how far from the middle a frame stands when it is `near` pages away */
+  const offset = (i: number, near: number) => {
     const far = Math.abs(near)
+    const side = Math.sign(near)
+    if (wide) {
+      // room for every card: one gap apart, so they never cross
+      const stop = (pages: number) => {
+        let x = 0
+        for (let k = 0; k < pages; k++) {
+          const inner = width(i - side * (pages - k)) * size(k)
+          const outer = width(i - side * (pages - k - 1)) * size(k + 1)
+          x += (inner + outer) / 2 + 24
+        }
+        return x
+      }
+      const k = Math.floor(far)
+      return side * (stop(k) + (stop(k + 1) - stop(k)) * (far - k))
+    }
+    // a phone tucks them behind; halfway, where they trade places, the two cards stand just clear of each other
     const k = Math.min(1, far)
-    // halfway, where they trade places, the two cards stand just clear of each other
-    const other = widths[(i + (near > 0 ? n - 1 : 1)) % n]
-    const part = Math.max(0, ((widths[i] + other) * 0.465 + 8 - step) / 2) * 4 * k * (1 - k)
+    const part = Math.max(0, ((width(i) + width(i - side)) * 0.465 + 8 - step) / 2) * 4 * k * (1 - k)
+    return near * step + side * part
+  }
+  const pose = (i: number, near: number) => {
+    const far = Math.abs(near)
     return {
-      transform: `translateX(${near * step + Math.sign(near) * part - (i - at) * w}px) scale(${1 - k * 0.14})`,
-      opacity: Math.max(0, Math.min(1, 3 - 2 * far)), // one neighbour per side: gone at 1.5, when the active one changes
+      transform: `translateX(${offset(i, near) - near * w}px) scale(${size(far)})`,
+      opacity: Math.max(0, Math.min(1, 1 + 2 * (reach - far))), // gone half a page past the last one that shows
     }
   }
 
   const Timeline = (window as unknown as { ScrollTimeline?: new (o: object) => AnimationTimeline }).ScrollTimeline
   const timeline = Timeline && new Timeline({ source: tr, axis: 'x' })
-  const runs: (Animation | undefined)[] = []
+  const runs: ({ page: number; a: Animation } | undefined)[] = []
+  let pages: number[] = []
   const place = () => {
     const at = tr.scrollLeft / w
-    frames.forEach((f, i) => Object.assign(f.style, pose(i, at)))
+    frames.forEach((f, i) => Object.assign(f.style, pose(i, pages[i] - at)))
   }
-  if (!timeline) {
-    place()
-    tr.addEventListener('scroll', place, { passive: true })
-  }
+  if (!timeline) tr.addEventListener('scroll', place, { passive: true })
   return {
-    /** keep only the frames that can show before the active one changes again */
-    near(active: number) {
-      if (!timeline) return
+    /** the active page changed: keep only the frames that can show before it changes again */
+    near(at: number) {
+      pages = frames.map((_, i) => at + ring(i, at, n))
+      if (!timeline) return place()
       frames.forEach((f, i) => {
-        const on = Math.abs(ring(i, active, n)) <= 1
-        if (on === !!runs[i]) return
-        runs[i]?.cancel()
-        runs[i] = on
-          ? f.animate(Array.from({ length: (n - 1) * 10 + 1 }, (_, s) => pose(i, s / 10)), { timeline, fill: 'both' })
-          : undefined
+        const page = pages[i]
+        const on = Math.abs(page - at) <= reach
+        if (on && runs[i]?.page === page) return
+        runs[i]?.a.cancel()
+        runs[i] = undefined
+        if (!on) return
+        // from one end of its visible stretch to the other, held still over the rest of the track
+        const keys: Keyframe[] = []
+        for (let s = -10 * (reach + 1); s <= 10 * (reach + 1); s++) {
+          const offset = (page + s / 10) / last
+          if (offset >= 0 && offset <= 1) keys.push({ ...pose(i, -s / 10), offset })
+        }
+        if (keys[0].offset) keys.unshift({ ...keys[0], offset: 0 })
+        if (keys[keys.length - 1].offset !== 1) keys.push({ ...keys[keys.length - 1], offset: 1 })
+        runs[i] = { page, a: f.animate(keys, { timeline, fill: 'both' }) }
       })
     },
     stop() {
       tr.removeEventListener('scroll', place)
-      runs.forEach((r) => r?.cancel())
+      runs.forEach((r) => r?.a.cancel())
       frames.forEach((f) => f.removeAttribute('style'))
     },
   }
@@ -276,7 +316,9 @@ export function Projects() {
   const root = useReveal<HTMLDivElement>({ stagger: true })
   const track = useRef<HTMLDivElement>(null)
 
-  const [active, setActive] = useState(0)
+  // the page the track rests on, counted over every lap; the project is its place on the ring
+  const [at, setAt] = useState((n * LAPS) / 2)
+  const active = at % n
   const [onScreen, setOnScreen] = useState(false)
   const [zoomed, setZoomed] = useState<number | null>(null)
   const [everZoomed, setEverZoomed] = useState(false)
@@ -288,64 +330,22 @@ export function Projects() {
     return out
   }
 
-  // The most-visible item: the first one at least 60% in view, or the widest
-  // overlap when none is. The ends are pinned so the last frame can be reached
-  // even when the frame before it is already fully on screen.
-  const measure = useCallback(() => {
-    const tr = track.current
-    if (!tr) return
-    const cells = tr.querySelectorAll<HTMLElement>('.reel__item')
-    const box = tr.getBoundingClientRect()
-    let first = -1
-    let best = 0
-    let widest = 0
-    cells.forEach((c, i) => {
-      const r = c.getBoundingClientRect()
-      const ratio = Math.max(0, Math.min(r.right, box.right) - Math.max(r.left, box.left)) / r.width
-      if (first < 0 && ratio >= 0.6) first = i
-      if (ratio > best) {
-        best = ratio
-        widest = i
-      }
-    })
-    let next = first < 0 ? widest : first
-    if (tr.scrollLeft <= 2) next = 0
-    else if (tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 2) next = cells.length - 1
-    setActive(next)
-  }, [])
-
+  // every project is one page: crossing half of one is what changes the active page
   useEffect(() => {
     const tr = track.current
-    if (!tr || !wide) return
-    let raf = 0
-    const onScroll = () => {
-      if (raf) return
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        measure()
-      })
-    }
-    measure()
-    tr.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
-    return () => {
-      tr.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-      cancelAnimationFrame(raf)
-    }
-  }, [measure, wide])
+    if (!tr) return
+    const io = new IntersectionObserver(() => setAt(Math.round(tr.scrollLeft / pageWidth(tr))), {
+      root: tr,
+      threshold: 0.5,
+    })
+    tr.querySelectorAll('.reel__item').forEach((c) => io.observe(c))
+    return () => io.disconnect()
+  }, [])
 
-  // on a phone every project is one page: the active one is whichever fills over half of it
+  // on a phone the bubbles and the code rain hold still during a swipe and leave it the whole frame
   useEffect(() => {
     const tr = track.current
     if (!tr || wide) return
-    const cells = [...tr.querySelectorAll('.reel__item')]
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.intersectionRatio >= 0.5 && setActive(cells.indexOf(e.target))),
-      { root: tr, threshold: 0.5 },
-    )
-    cells.forEach((c) => io.observe(c))
-    // the bubbles and the code rain hold still during a swipe and leave it the whole frame
     const root = document.documentElement
     let idle = 0
     const rest = () => root.removeAttribute('data-reel-moving')
@@ -356,7 +356,6 @@ export function Projects() {
     }
     tr.addEventListener('scroll', onScroll, { passive: true })
     return () => {
-      io.disconnect()
       tr.removeEventListener('scroll', onScroll)
       clearTimeout(idle)
       rest()
@@ -364,15 +363,17 @@ export function Projects() {
   }, [wide])
 
   const fan = useRef<ReturnType<typeof fanOut> | null>(null)
-  const activeNow = useRef(active)
-  activeNow.current = active
+  const atNow = useRef(at)
+  atNow.current = at
   useLayoutEffect(() => {
     const tr = track.current
-    if (!tr || wide) return
+    if (!tr) return
     const build = () => {
       fan.current?.stop()
-      fan.current = fanOut(tr)
-      fan.current.near(activeNow.current)
+      // a page changed width, so the same page is somewhere else
+      tr.scrollLeft = atNow.current * pageWidth(tr)
+      fan.current = fanOut(tr, wide)
+      fan.current.near(atNow.current)
     }
     build()
     // the observer sees real size changes, not the address bar sliding away
@@ -388,7 +389,7 @@ export function Projects() {
       fan.current = null
     }
   }, [wide, items]) // items: a language switch mounts new frames
-  useLayoutEffect(() => fan.current?.near(active), [active])
+  useLayoutEffect(() => fan.current?.near(at), [at])
 
   // is the reel on screen at all (against the viewport, not the track)
   useEffect(() => {
@@ -400,34 +401,38 @@ export function Projects() {
     return () => io.disconnect()
   }, [wide])
 
-  const go = (i: number) => {
+  const go = (page: number) => {
     const tr = track.current
-    if (!tr) return
-    const cell = tr.querySelectorAll<HTMLElement>('.reel__item')[Math.max(0, Math.min(n - 1, i))]
-    if (!cell) return
-    const pad = parseFloat(getComputedStyle(tr).scrollPaddingLeft) || 0
-    tr.scrollTo({ left: cell.offsetLeft - pad, behavior: reduced ? 'auto' : 'smooth' })
+    tr?.scrollTo({ left: page * pageWidth(tr), behavior: reduced ? 'auto' : 'smooth' })
   }
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault()
-      go(active + 1)
+      go(at + 1)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
-      go(active - 1)
+      go(at - 1)
     }
   }
 
   const prevBtn = (
-    <button type="button" className="reel__ctrl" onClick={() => go(active - 1)} disabled={active <= 0} aria-label={pr.prev}>
+    <button type="button" className="reel__ctrl" onClick={() => go(at - 1)} aria-label={pr.prev}>
       <ArrowLeft />
     </button>
   )
   const nextBtn = (
-    <button type="button" className="reel__ctrl" onClick={() => go(active + 1)} disabled={active >= n - 1} aria-label={pr.next}>
+    <button type="button" className="reel__ctrl" onClick={() => go(at + 1)} aria-label={pr.next}>
       <ArrowRight />
     </button>
+  )
+
+  const dots = (
+    <div className="reel__dots" aria-hidden="true">
+      {items.map((p, i) => (
+        <span key={p.slug} data-on={i === active || undefined} />
+      ))}
+    </div>
   )
 
   const cur = items[active] ?? items[0]
@@ -445,9 +450,7 @@ export function Projects() {
                 <p className="reel__body">{pr.body}</p>
               </div>
               <div className="reel__transport" data-reveal-item>
-                <div className="reel__progress" aria-hidden="true">
-                  <span style={{ transform: `scaleX(${(active + 1) / n})` }} />
-                </div>
+                {dots}
                 <div className="reel__row">
                   <p className="reel__count label tnum">
                     {active + 1} / {n}
@@ -477,10 +480,15 @@ export function Projects() {
             aria-label={pr.title}
             tabIndex={0}
             onKeyDown={onKey}
+            data-reveal-item
           >
-            <div className="reel__strip" style={{ width: wide ? undefined : `${n * 100}%` }}>
+            <div className="reel__strip" style={{ '--pages': n * LAPS } as React.CSSProperties}>
+            {Array.from({ length: n * LAPS }, (_, i) => (
+              <i className="reel__page" key={i} style={{ gridColumn: i + 1 }} />
+            ))}
             {items.map((p, i) => {
               const links = linksOf(p)
+              const near = ring(i, at, n)
               const shownLinks = wide ? links : links.filter((l) => l !== links[0])
               return (
                 <article
@@ -488,25 +496,24 @@ export function Projects() {
                   key={p.slug}
                   data-frame={p.frame}
                   data-active={i === active || undefined}
-                  /* not beside the active one: faded out, and not there to be tapped */
-                  data-far={(!wide && Math.abs(ring(i, active, n)) > 1) || undefined}
-                  style={wide ? undefined : { zIndex: n - Math.abs(ring(i, active, n)) }}
-                  data-reveal-item
+                  /* too far from the active one: faded out, and not there to be tapped */
+                  data-far={Math.abs(near) > (wide ? 2 : 1) || undefined}
+                  style={{ translate: `${(at + near) * 100}%`, zIndex: n - Math.abs(near) }}
                 >
                   <Frame
                     key={p.clip} /* a language switch swaps the clip: start again from its poster */
                     p={p}
-                    load={Math.abs(i - active) <= 1 || i === zoomed}
-                    preload={!wide && onScreen && !reduced}
+                    load={Math.abs(near) <= 1 || i === zoomed}
+                    preload={onScreen && !reduced}
                     /* under reduced motion nothing plays until the visitor enlarges it */
                     play={zoomed === null ? onScreen && !reduced && i === active : i === zoomed}
                     open={i === zoomed}
                     hint={!everZoomed && onScreen && i === active}
-                    peek={!wide && i !== active}
+                    peek={i !== active}
                     reduced={reduced}
                     labels={pr}
                     onOpen={() => {
-                      if (!wide && i !== active) return go(i)
+                      if (i !== active) return go(at + near)
                       setZoomed(i)
                       setEverZoomed(true)
                     }}
@@ -544,11 +551,7 @@ export function Projects() {
                 )}
                 {nextBtn}
               </div>
-              <div className="reel__dots" aria-hidden="true">
-                {items.map((p, i) => (
-                  <span key={p.slug} data-on={i === active || undefined} />
-                ))}
-              </div>
+              {dots}
               {/* after the reel: the first screen is for the clip, its name and its line */}
               <p className="reel__body" data-reveal-item>
                 {pr.body}

@@ -848,3 +848,21 @@ versión con el marco grande tampoco le sirvió: no cabían el video entero, el 
   tarjetas se separan a mitad de camino. Su video se precarga para no fundirse con la miniatura.
 - **Revisar animaciones cuadro a cuadro** (30 por segundo), no con una hoja de un cuadro por segundo.
 - **Al probar:** `Input.synthesizeScrollGesture` no mueve el reel; usar `Input.dispatchTouchEvent`.
+
+## 23. Reel en bucle y el mismo carrusel en PC (2027-01-01)
+JD pidió que el carrusel diera la vuelta completa, porque ya se veía el último al principio, y que en PC
+quedara parecido. Ahora es un solo carrusel con dos medidas; lo de §22 sigue valiendo salvo lo de aquí.
+
+- **Bucle sin clonar videos ni saltar el scroll:** `.reel__strip` mide 40 vueltas de páginas vacías
+  (`LAPS`) y abre en la del medio. Los 8 proyectos comparten la primera celda y `translate` lleva cada uno a la vuelta que lo
+  deja más cerca del activo; cambia de vuelta a media rueda de distancia, donde no se ve. El estado es la
+  página absoluta (`at`) y el proyecto es `at % n`. Hay 20 vueltas por lado antes de un tope.
+- **PC:** la presentación con contador y flechas queda a la izquierda y el carrusel a la derecha, con el
+  activo al centro y hasta dos vecinos por lado, a 24 px y sin cruzarse. Un clic en un vecino lo trae; un
+  clic en el activo lo amplía. `--band` deja la sección entera en una laptop de 1310×610; antes no cabía.
+- **Páginas de píxeles enteros** (`round(down, …)`): Safari redondea unas páginas y otras no, y a lo largo
+  de las vueltas el carrusel quedaba 40 px descentrado. Por lo mismo el ancho se mide en una página
+  (`pageWidth`), nunca con `clientWidth`.
+- **Medido:** Chromium y WebKit, con y sin `ScrollTimeline`; 56 fps con la CPU a 6x, igual que antes.
+- **Al probar gestos:** con `Input.dispatchTouchEvent` el ajuste final a veces no arranca y el siguiente
+  gesto empieza a medio camino. Le pasa igual a la versión anterior: es del arnés, no del reel.
