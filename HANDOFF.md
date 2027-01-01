@@ -824,4 +824,8 @@ JD vio el reel en su teléfono: el marco era una cápsula estrecha y cortaba el 
 - **Videos apaisados en un teléfono vertical:** giran 90° para usar el alto.
 - **Pista:** la chapa de la esquina despliega «Ampliar» al llegar a cada proyecto, hasta que se usa
   una vez. Con movimiento reducido la palabra queda fija y el video solo corre ampliado.
+- **Vecinos a los lados (móvil):** el anterior y el siguiente asoman detrás del activo, más pequeños y
+  apagados; un toque los trae al frente. Cada página del carrusel se desliza como siempre y
+  `fanOut()` solo dibuja su marco más cerca. El anillo es cerrado: el primero tiene al último a su
+  izquierda. Ningún vecino supera el alto del activo, para no tapar su ficha.
 - **Al probar:** `Input.synthesizeScrollGesture` no mueve el reel; usar `Input.dispatchTouchEvent`.

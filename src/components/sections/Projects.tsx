@@ -44,6 +44,34 @@ const restOf = (clip: HTMLElement): Keyframe => {
 }
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
+/* On a phone the neighbours stand behind the active frame, at both sides. Each
+   page of the carousel still scrolls as usual; only its frame is drawn nearer.
+   The ring is closed, so the first frame has the last one at its left. */
+function fanOut(tr: HTMLElement) {
+  const cells = [...tr.querySelectorAll<HTMLElement>('.reel__item')]
+  const frames = cells.map((c) => c.querySelector<HTMLElement>('.reel__frame')!)
+  const n = cells.length
+  const w = tr.clientWidth
+  const at = Math.max(0, Math.min(n - 1, tr.scrollLeft / w))
+  const a = Math.floor(at)
+  const heights = frames.map((f) => f.offsetHeight)
+  // the height of whatever is in front now: no neighbour may hang over its caption
+  const front = heights[a] + (heights[Math.min(a + 1, n - 1)] - heights[a]) * (at - a)
+  const step = Math.min(w * 0.42, 260)
+  cells.forEach((c, i) => {
+    const d = i - at
+    const near = d - n * Math.round(d / n)
+    const k = Math.min(1, Math.abs(near))
+    c.style.setProperty('--fan-x', `${near * step - d * w}px`)
+    c.style.setProperty('--fan-y', `${(k * (front - heights[i])) / 2}px`)
+    c.style.setProperty('--fan-scale', String(1 - k * (1 - 0.86 * Math.min(1, front / heights[i]))))
+    // one neighbour per side: the next ones would only show through it
+    c.style.setProperty('--fan-fade', String((1 - k * 0.4) * Math.max(0, Math.min(1, 2.6 - 1.6 * Math.abs(near)))))
+    c.toggleAttribute('data-far', Math.abs(near) > 1.5) // faded out: not there to be tapped either
+    c.style.setProperty('--fan-z', String(Math.round(100 - Math.abs(near) * 10)))
+  })
+}
+
 /* The dialog is always rendered: closed, it sits inside the frame as the small
    video; showModal() lifts that same element into the top layer, so the video
    enlarges without stopping or reloading. Escape, Android's back gesture, the
@@ -54,6 +82,7 @@ function Frame({
   play,
   open,
   hint,
+  peek,
   reduced,
   labels,
   onOpen,
@@ -65,6 +94,8 @@ function Frame({
   open: boolean
   /** spell out what the corner button does, while nobody has used it */
   hint: boolean
+  /** standing behind the active frame: a tap brings it forward instead of enlarging it */
+  peek: boolean
   reduced: boolean
   labels: { expand: string; close: string }
   onOpen: () => void
@@ -166,7 +197,7 @@ function Frame({
           </button>
         )}
       </dialog>
-      <button type="button" className="reel__zoom" aria-label={`${labels.expand}. ${what}`} aria-haspopup="dialog" onClick={onOpen}>
+      <button type="button" className="reel__zoom" aria-label={peek ? p.name : `${labels.expand}. ${what}`} aria-haspopup={peek ? undefined : 'dialog'} onClick={onOpen}>
         <span className="reel__badge" data-hint={hint || undefined}>
           <span className="reel__badge-text">
             <span>{labels.expand}</span>
@@ -243,10 +274,14 @@ export function Projects() {
       if (raf) return
       raf = requestAnimationFrame(() => {
         raf = 0
-        measure()
+        update()
       })
     }
-    measure()
+    const update = () => {
+      measure()
+      if (!wide) fanOut(tr)
+    }
+    update()
     tr.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {
@@ -366,9 +401,11 @@ export function Projects() {
                     play={zoomed === null ? onScreen && !reduced && i === active : i === zoomed}
                     open={i === zoomed}
                     hint={!everZoomed && onScreen && i === active}
+                    peek={!wide && i !== active}
                     reduced={reduced}
                     labels={pr}
                     onOpen={() => {
+                      if (!wide && i !== active) return go(i)
                       setZoomed(i)
                       setEverZoomed(true)
                     }}

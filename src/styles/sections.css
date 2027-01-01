@@ -2063,6 +2063,7 @@
 }
 
 /* only the active frame, or the one under the pointer, offers to enlarge */
+.reel--narrow .reel__item:not([data-active]) .reel__badge,
 .reel--wide .reel__item:not([data-active]) .reel__zoom:not(:hover, :focus-visible) .reel__badge {
   opacity: 0;
 }
@@ -2096,6 +2097,16 @@
   padding-inline: var(--gutter);
   align-items: center;
   scroll-snap-stop: always;
+  /* the active page is on top, but its empty sides let a tap reach the neighbours */
+  position: relative;
+  z-index: var(--fan-z, auto);
+  pointer-events: none;
+}
+.reel--narrow .reel__item > * {
+  pointer-events: auto;
+}
+.reel--narrow .reel__item[data-far] > .reel__frame {
+  pointer-events: none;
 }
 .reel--narrow .reel__frame {
   /* as large as fits whole between the nav and the action bar; the caption
@@ -2103,6 +2114,9 @@
      width on a phone whose browser bars eat the height */
   width: min(72vw, 300px, calc((100svh - 10rem) * 390 / 844));
   aspect-ratio: 390 / 844;
+  /* the fan: set on scroll by fanOut() */
+  opacity: var(--fan-fade, 1);
+  transform: translate(var(--fan-x, 0), var(--fan-y, 0)) scale(var(--fan-scale, 1));
 }
 .reel--narrow .reel__frame[data-frame='desktop'] {
   width: 100%;
