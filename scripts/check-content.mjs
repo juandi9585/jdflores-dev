@@ -16,16 +16,15 @@ const warnings = []
 const fail = (file, path, msg) => errors.push(`${file}: ${path} ${msg}`)
 
 // 's' non-empty string · 's?' optional string · 'b?' optional boolean
-// an array holds one schema for every item · 'metrics' is the one tagged union
+// an array holds one schema for every item
 const CONTENT = {
-  nav: { about: 's', impact: 's', projects: 's', work: 's', stack: 's', method: 's', contact: 's', resume: 's', close: 's' },
+  nav: { about: 's', projects: 's', work: 's', stack: 's', method: 's', contact: 's', resume: 's', close: 's' },
   hero: {
     role: 's', name: 's',
     thesis: [{ t: 's', accent: 'b?' }],
     location: 's', availability: 's', ctaPrimary: 's', ctaSecondary: 's', scrollCue: 's',
   },
-  about: { title: 's', body: ['s'], signature: 's' },
-  impact: { title: 's', lead: 's', metrics: 'metrics' },
+  about: { text: [{ t: 's', accent: 'b?' }] },
   projects: {
     title: 's', body: 's', prev: 's', next: 's', of: 's', open: 's', code: 's', demo: 's', expand: 's', close: 's',
     items: [{ slug: 's', name: 's', line: 's', stack: 's', frame: 's', live: 's?', code: 's?', demo: 'b?', clip: 's?', shows: 's?' }],
@@ -57,29 +56,7 @@ const LINKS = {
   github: 's', githubHandle: 's', whatsapp: 's', resumeEnFile: 's', resumeEsFile: 's',
 }
 
-function checkMetrics(file, path, value) {
-  if (!Array.isArray(value) || !value.length) return fail(file, path, 'must be a non-empty list')
-  value.forEach((m, i) => {
-    const p = `${path}[${i}]`
-    if (typeof m !== 'object' || m === null) return fail(file, p, 'must be an object')
-    if (m.kind !== 'count' && m.kind !== 'text') return fail(file, `${p}.kind`, 'must be "count" or "text"')
-    for (const k of ['label', 'note']) {
-      if (typeof m[k] !== 'string' || !m[k].trim()) fail(file, `${p}.${k}`, 'must be a non-empty string')
-    }
-    if (m.kind === 'count') {
-      if (typeof m.value !== 'number' || !Number.isFinite(m.value)) fail(file, `${p}.value`, 'must be a number when kind is "count"')
-      if (m.suffix !== undefined && typeof m.suffix !== 'string') fail(file, `${p}.suffix`, 'must be a string')
-      if (m.text !== undefined) fail(file, `${p}.text`, 'belongs to kind "text" only')
-    } else {
-      if (typeof m.text !== 'string' || !m.text.trim()) fail(file, `${p}.text`, 'must be a non-empty string when kind is "text"')
-      if (m.value !== undefined) fail(file, `${p}.value`, 'belongs to kind "count" only')
-      if (m.suffix !== undefined) fail(file, `${p}.suffix`, 'belongs to kind "count" only')
-    }
-  })
-}
-
 function check(file, schema, value, path = '') {
-  if (schema === 'metrics') return checkMetrics(file, path, value)
   if (typeof schema === 'string') {
     const optional = schema.endsWith('?')
     if (value === undefined || value === null) {
@@ -109,7 +86,7 @@ function check(file, schema, value, path = '') {
 
 // the lists whose two languages describe the same facts, so they must stay the same length
 const PAIRED = [
-  ['impact', 'metrics'], ['trajectory', 'roles'], ['stack', 'groups'], ['aiFirst', 'points'],
+  ['trajectory', 'roles'], ['stack', 'groups'], ['aiFirst', 'points'],
   ['credentials', 'education'], ['credentials', 'certs'], ['credentials', 'languages'],
 ]
 // frame is a union and the urls are links: the shape check cannot say that, so it is said here
@@ -132,7 +109,7 @@ function checkProjects(file, items) {
   })
 }
 
-const PROSE = [['about', 'body'], ['aiFirst', 'body'], ['credentials', 'beyond'], ['hero', 'thesis']]
+const PROSE = [['about', 'text'], ['aiFirst', 'body'], ['credentials', 'beyond'], ['hero', 'thesis']]
 const at = (o, p) => p.reduce((acc, k) => acc?.[k], o)
 
 const read = async (name) => {
@@ -204,4 +181,4 @@ if (errors.length) {
   console.error('\nFix it in /admin, or in the JSON file the message names, and save again.\n')
   process.exit(1)
 }
-console.log(`content ok: two languages, ${en.trajectory.roles.length} roles, ${en.impact.metrics.length} metrics, ${en.projects.items.length} projects, ${en.credentials.certs.length} certifications`)
+console.log(`content ok: two languages, ${en.trajectory.roles.length} roles, ${en.projects.items.length} projects, ${en.credentials.certs.length} certifications`)

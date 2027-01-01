@@ -1,7 +1,6 @@
 {
   "nav": {
     "about": "About",
-    "impact": "Impact",
     "projects": "Projects",
     "work": "Trajectory",
     "stack": "Stack",
@@ -39,42 +38,23 @@
     "scrollCue": "Scroll"
   },
   "about": {
-    "title": "An engineer who builds AI agents.",
-    "body": [
-      "Systems Engineer from UNIMET with a final degree project awarded with honors, specializing in Artificial Intelligence. I have a proven track record building full-stack architectures and AI agents that have driven major operational cost reductions in the banking sector.",
-      "I work as a freelance engineer using the latest AI development tooling (primarily Claude Code) to design, orchestrate and ship production software faster than traditional teams. My core is n8n workflow orchestration, the Google Cloud ecosystem, and scalable software."
-    ],
-    "signature": "From front-end to AI agents: one architect, end to end."
-  },
-  "impact": {
-    "title": "Outcomes, not output.",
-    "lead": "Every engagement is measured by what it removed: cost, hours, and manual bottlenecks.",
-    "metrics": [
+    "text": [
       {
-        "kind": "count",
-        "value": 94,
-        "suffix": "%",
-        "label": "Operating cost reduction",
-        "note": "Agentic support solution · banking sector"
+        "t": "I build end to end, from front-end to AI agents. In banking, that meant "
       },
       {
-        "kind": "count",
-        "value": 90,
-        "suffix": "%+",
-        "label": "Man-hours saved",
-        "note": "AI-powered credit-analysis application"
+        "t": "94% lower operating costs",
+        "accent": true
       },
       {
-        "kind": "text",
-        "text": "End-to-end",
-        "label": "Delivery ownership",
-        "note": "Front-end, back-end, AI agents & automation · solo architect"
+        "t": " and "
       },
       {
-        "kind": "text",
-        "text": "Core",
-        "label": "Payments migration",
-        "note": "Release & versioning lead · IBM AS/400 · banking"
+        "t": "over 90% fewer man-hours",
+        "accent": true
+      },
+      {
+        "t": "."
       }
     ]
   },

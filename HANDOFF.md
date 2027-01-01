@@ -866,3 +866,14 @@ quedara parecido. Ahora es un solo carrusel con dos medidas; lo de §22 sigue va
 - **Medido:** Chromium y WebKit, con y sin `ScrollTimeline`; 56 fps con la CPU a 6x, igual que antes.
 - **Al probar gestos:** con `Input.dispatchTouchEvent` el ajuste final a veces no arranca y el siguiente
   gesto empieza a medio camino. Le pasa igual a la versión anterior: es del arnés, no del reel.
+
+## 24. Perfil e Impacto, en una franja (2027-01-01)
+JD: las dos secciones casi no aportaban y retrasaban los proyectos. Ahora hay una sola frase sin título
+visible entre la portada y el carrusel (`About.tsx`, `#about`, «Sobre mí» en el menú).
+
+- **Contenido:** `about.text`, por trozos con «Resaltado», igual que la tesis de la portada y editable en
+  `/admin`. Desaparecen `impact`, `nav.impact`, `Impact.tsx`, `Counter.tsx` y el ledger.
+- **Nada quedó solo en lo borrado:** UNIMET y la mención están en Credenciales; Claude Code, freelance, n8n y
+  Google Cloud en AI-First y Stack; AS/400 y las dos cifras en Trayectoria.
+- **Las líneas de `ReactiveLines` se conservan** detrás de la franja.
+- **Menú → Proyectos:** aterriza en el título en todos los anchos, y el carrusel cabe entero en 1310×610.

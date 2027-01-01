@@ -61,47 +61,20 @@ collections:
               - { name: scrollCue, label: Indicación de bajar, widget: string, i18n: true }
 
           - name: about
-            label: Perfil
+            label: Sobre mí
             widget: object
             i18n: true
             fields:
-              - { name: title, label: Titular, widget: text, i18n: true, hint: Va en la fuente de titulares y la prosa sigue en la misma línea }
-              - name: body
-                label: Párrafos
+              - name: text
+                label: Frase
                 widget: list
                 i18n: true
-                field: { name: p, label: Párrafo, widget: text, i18n: true }
-              - { name: signature, label: Cierre, widget: text, i18n: true }
-
-          - name: impact
-            label: Impacto
-            widget: object
-            i18n: true
-            fields:
-              - { name: title, label: Titular, widget: text, i18n: true }
-              - { name: lead, label: Entrada, widget: text, i18n: true }
-              - name: metrics
-                label: Mediciones
-                widget: list
-                i18n: true
-                collapsed: true
-                typeKey: kind
-                summary: '{{fields.label}}'
-                hint: Una cifra se anima al entrar en pantalla; un texto se muestra tal cual.
-                types:
-                  - name: count
-                    label: Cifra
-                    fields:
-                      - { name: value, label: Número, widget: number, value_type: int, i18n: true }
-                      - { name: suffix, label: Sufijo, widget: string, required: false, i18n: true, hint: 'Por ejemplo % o %+' }
-                      - { name: label, label: Qué mide, widget: string, i18n: true }
-                      - { name: note, label: Detalle, widget: text, i18n: true }
-                  - name: text
-                    label: Texto
-                    fields:
-                      - { name: text, label: Texto, widget: string, i18n: true }
-                      - { name: label, label: Qué mide, widget: string, i18n: true }
-                      - { name: note, label: Detalle, widget: text, i18n: true }
+                collapsed: false
+                summary: '{{fields.t}}'
+                hint: La franja entre la portada y los proyectos. Se arma por trozos, en orden. Marca «Resaltado» en las cifras.
+                fields:
+                  - { name: t, label: Texto, widget: string, i18n: true }
+                  - { name: accent, label: Resaltado, widget: boolean, required: false, default: false, i18n: true }
 
           - name: projects
             label: Proyectos
@@ -281,8 +254,7 @@ collections:
             widget: object
             i18n: true
             fields:
-              - { name: about, label: Perfil, widget: string, i18n: true }
-              - { name: impact, label: Impacto, widget: string, i18n: true }
+              - { name: about, label: Sobre mí, widget: string, i18n: true }
               - { name: projects, label: Proyectos, widget: string, i18n: true }
               - { name: work, label: Trayectoria, widget: string, i18n: true }
               - { name: stack, label: Stack, widget: string, i18n: true }

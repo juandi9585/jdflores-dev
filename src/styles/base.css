@@ -48,8 +48,8 @@ body::before {
 }
 
 /* Code rain (CodeRain.tsx), the console's one ornament. z-index -1 puts it
-   above the ink ground and under every section, so the recessed bands of
-   Impact and AI-First cover it like panels and no character ever crosses text.
+   above the ink ground and under every section, so the recessed band of
+   AI-First covers it like a panel and no character ever crosses text.
    It keeps away from the hero: the sphere and the rain never share a screen. */
 .rain {
   position: fixed;

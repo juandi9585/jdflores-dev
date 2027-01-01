@@ -168,7 +168,7 @@ The two are held together by one rule of construction: every semantic token keep
 Two palettes on one skeleton: a near-monochrome ink field with a single warm accent, and a four-colour water world with four fixed jobs.
 
 ### Primary
-- **Signal Amber** (`{colors.amber}`): the dark world's only accent. It carries primary CTAs, the one headline figure in the ledger, the current timeline node, active nav underlines, focus rings, selection and caret. Where it appears twice in one section, one of them is wrong.
+- **Signal Amber** (`{colors.amber}`): the dark world's only accent. It carries primary CTAs, the current timeline node, active nav underlines, focus rings, selection and caret. Where it appears twice in one section, one of them is wrong.
 - **Deep Water** (`{colors.aero-water}`): the light world's accent role, occupying the same token slot amber does. Aqua buttons, link hovers, hairlines and every ink value derive from it.
 
 ### Secondary
@@ -199,24 +199,24 @@ Two palettes on one skeleton: a near-monochrome ink field with a single warm acc
 ## Typography
 
 **Console (dark):** display is Michroma, set through the composite family `Console Display`, which takes U+0025 from Saira. Body, labels and figures are Saira (variable, `wdth` 50–125, `wght` 100–900).
-**Aquarium (light):** Neuropol (Typodermic, 1996, CC0) sets single words and figures only: the name, the ledger figures, the year markers and the mobile menu links. Sentence heads are Unbounded, in the one 300 cut that ships. Body and labels are Source Sans 3, with Segoe UI holding the metrics while it loads.
+**Aquarium (light):** Neuropol (Typodermic, 1996, CC0) sets single words and figures only: the name, the year markers and the mobile menu links. Sentence heads are Unbounded, in the one 300 cut that ships. Body and labels are Source Sans 3, with Segoe UI holding the metrics while it loads.
 **No monospace.** Tabular figures come from Saira's `tnum` and from Source Sans 3's default figures.
 
 Every face is self-hosted from `public/fonts/` exactly as its author publishes it, with the licences in `public/fonts/licenses/`. `src/styles/fonts.css` declares them, and the family names live only in theme tokens, so a visitor downloads one world's faces and never the other's: two in the console (Michroma, Saira) and three on glass (Neuropol, Source Sans 3, Unbounded). The pre-paint script in `index.html` preloads only what the first viewport needs, Michroma and Saira or Neuropol and Source Sans 3. Unbounded is left out on purpose, because its first head sits below the fold.
 
 **Character:** Two worlds, two eras of the same future. The console is lettered like an instrument panel: Microgramma's extended capitals for display, Eurostile's lowercase descendant for everything else, labels in tracked capitals. The aquarium is lettered like a 2006 tech poster: Neuropol's rounded Y2K display on the name and the figures, Unbounded's light extended rounds on the sentence heads, and a Vista-era humanist sans for everything else, with labels in sentence case the way Vista and 7 lettered their own glass. Both display faces draw a single weight, so hierarchy is carried by face and size, never by bold.
 
-In each world the sentence heads share their paragraph's page colour (ink over advance × x-height): Michroma 0.352 against Saira 0.346, and Unbounded 300 0.353 against Source Sans 3 0.367. That is why a run-in head reads as part of its paragraph. Neuropol measures 0.418, draws one heavy weight and has a near-capital lowercase, so at sentence length it turns into a slab. It stays on words that are read as shapes.
+In each world the sentence heads share their paragraph's page colour (ink over advance × x-height): Michroma 0.352 against Saira 0.346, and Unbounded 300 0.353 against Source Sans 3 0.367. Neuropol measures 0.418, draws one heavy weight and has a near-capital lowercase, so at sentence length it turns into a slab. It stays on words that are read as shapes.
 
 ### Hierarchy
 - **Display** (`min(--step-7, 13.5vh)` × `--masthead-scale`, 0.72 in the console and 0.8 on glass, 1.04 leading): the masthead name only, always stacked "Juan Diego" over "Flores" by a 9em measure. One per page.
-- **Headline** (display face, `--step-4`, 1.0 leading): the ledger figures and the rail's year markers, which are numbers and single words, not titles. The console's % is Saira's, widened to 125% so it keeps Michroma's proportions.
+- **Headline** (display face, `--step-4`, 1.0 leading): the rail's year markers, which are numbers and single words, not titles.
 - **Close** (head face, `--step-4`, 1.06, −0.01em): the contact head, the one sentence set above title size. It is never hyphenated; `overflow-wrap: break-word` breaks a word only when it is wider than a zoomed screen.
 - **Title** (head face `--font-head`: Michroma in the console, Unbounded 300 on glass; `--step-2`, 1.06–1.1, −0.01em): section-owned heads (spec sheet title, credentials hang, timeline spine, AI-first running head), each set inside its own mechanic.
 - **Lead** (body face, 0.28 × `min(--step-7, 13.5vh)`, `--lead-weight` 500 or 600, 1.28, 36ch; `--step-1` on phones): the hero thesis. It is a fixed share of the masthead, so name and thesis scale as one block. It is set in the body face so it reads as a sentence under the name rather than a second display line, and it runs three lines so both buttons fit on a laptop's first screen.
-- **Run-in** (head face, `--step-1`): the About lead-in, one step above the prose it runs into.
-- **Body Lead** (`--step-1`): the AI-first claims (400, 1.45, a 48ch measure counted at their own size), the timeline role titles (600, one step under the spine title) and the ledger row names (500).
-- **Body** (400, `--step-0`, 1.6): all prose, the About column included. Measures are capped: 66ch for the about column, 62ch for spec values, 46–48ch for leads and colophons.
+- **Statement** (body face, `--step-2`, 1.35, 50ch): the About strip; its two results are bone at 600, the rest dimmer.
+- **Body Lead** (`--step-1`): the AI-first claims (400, 1.45, a 48ch measure counted at their own size) and the timeline role titles (600, one step under the spine title).
+- **Body** (400, `--step-0`, 1.6): all prose. Measures are capped: 62ch for spec values, 46–48ch for leads and colophons.
 - **Label** (`.label`, `--step--2`, `--label-weight`, `--label-case`, `--label-track`): nav links, spec keys, credential keys, contact keys, strip keys, action-bar items. Capitals at 0.12em in the console; sentence case at 0.01em on glass.
 
 ### Named Rules
@@ -230,7 +230,7 @@ In each world the sentence heads share their paragraph's page colour (ink over a
 
 **The One Weight Rule.** Both display faces are declared across the full weight and stretch range, so the browser never fakes a bold on them. Hierarchy that once came from weight 800 now comes from face and size.
 
-**The Short Signature Rule.** A display face that draws one heavy weight sets single words and figures only. On glass, Neuropol carries the name, the ledger figures, the year markers and the mobile menu links; every sentence goes to `--font-head`, however short it is. The console's Michroma is light enough to take sentences, so there `--font-head` simply resolves to the display face.
+**The Short Signature Rule.** A display face that draws one heavy weight sets single words and figures only. On glass, Neuropol carries the name, the year markers and the mobile menu links; every sentence goes to `--font-head`, however short it is. The console's Michroma is light enough to take sentences, so there `--font-head` simply resolves to the display face.
 
 **The Longest Word Rule.** A grid track that holds a display heading floors at `min-content`, never at a fixed pixel width. Both display faces run wide, and with a fixed floor the glyphs paint past the track while every box still measures clean; the Stack and Credentials heads did exactly that in Spanish at 1024–1440px. The one exception is a single-column phone track. There the track floors at 0 (`minmax(0, 1fr)`, with `min-width: 0` on flex children) and the heading carries `overflow-wrap: break-word`, so at high zoom a word wider than the screen breaks instead of pushing the column past the viewport. Never put `overflow-wrap: anywhere` on a head: it zeroes min-content and defeats the multi-column floor.
 
@@ -238,9 +238,9 @@ In each world the sentence heads share their paragraph's page colour (ink over a
 
 A single long-scroll column. Content is centred in a 1200px container (1400px for the wide variant) with a fluid gutter (1.25rem → 3rem), and sections are separated by a fluid vertical rhythm of `--space-3xl` (5rem → 10rem). The spacing scale is a fixed eight-step ramp from 0.5rem to 6rem plus that fluid top step; internal rhythm uses `s`/`m`/`l` almost exclusively.
 
-Sections do not share a layout. Impact is a full-width ruled table; Trajectory is a two-column rail (160px period column plus body) hung off an absolute spine; Stack is a two-column spec grid whose head occupies the first row; Credentials is a hanging-indent grid (29% hang plus table) with a nested key/rows grid inside; Contact is a 1.05fr/1fr baseline-aligned pair. The hero fills `100svh` with the masthead block vertically centred and a status strip pinned to the bottom edge.
+Sections do not share a layout. Trajectory is a two-column rail (160px period column plus body) hung off an absolute spine; Stack is a two-column spec grid whose head occupies the first row; Credentials is a hanging-indent grid (29% hang plus table) with a nested key/rows grid inside; Contact is a 1.05fr/1fr baseline-aligned pair. The hero fills `100svh` with the masthead block vertically centred and a status strip pinned to the bottom edge.
 
-Three breakpoints do the work. At **1024px** the credentials hang and the contact pair go single-column. At **900px** the desktop nav is replaced by a bottom-sheet menu and a fixed thumb-region action bar, the hero canvas moves to the empty upper-right under a horizontal mask, and the spec sheet and credential groups collapse to one column. At **640px** the masthead, the thesis, the ledger figures and the year markers drop one rung each, the ledger stops being a table and becomes stacked records, and the hero strip's vertical rules become horizontal ones, because vertical rules only read as rules while a row is unwrapped.
+Three breakpoints do the work. At **1024px** the credentials hang and the contact pair go single-column. At **900px** the desktop nav is replaced by a bottom-sheet menu and a fixed thumb-region action bar, the hero canvas moves to the empty upper-right under a horizontal mask, and the spec sheet and credential groups collapse to one column. At **640px** the masthead, the thesis and the year markers drop one rung each, and the hero strip's vertical rules become horizontal ones, because vertical rules only read as rules while a row is unwrapped.
 
 **The Adapt-Never-Delete Rule.** When something costs too much on a phone, the cost is fixed where it is created — capped pixel ratios, bounded canvas heights, one type step down. Features are not withheld from small screens; the three generative canvases ship on every device, gated only on reduced motion.
 
@@ -261,7 +261,7 @@ The light world is the opposite: it is built entirely out of lift. Content sits 
 ### Named Rules
 **The Gloss Pools Rule.** Gloss collects where a surface ends — the top edge of a plate, the upper half of a control, the reflection under a panel — and stops there. It never coats a whole element or the page.
 
-**The Differentiated Plate Rule.** Plates answer to the mechanic they hold, not to each other: the run-in gets a waterline along its top edge, the spec sheet is squared at the head and lifted only at the foot, the claims are a shallow slip of glass, credentials are recessed, the closing panel is the widest and most lifted. Uniform plates would turn eight mechanics back into one container.
+**The Differentiated Plate Rule.** Plates answer to the mechanic they hold, not to each other: the spec sheet is squared at the head and lifted only at the foot, the claims are a shallow slip of glass, credentials are recessed, the closing panel is the widest and most lifted. Uniform plates would turn eight mechanics back into one container.
 
 **The Hairline Structure Rule.** In the dark world, structure is drawn with 1px rules and tonal bands. If a dark surface needs a shadow to be legible, its tonal placement is wrong.
 
@@ -289,7 +289,7 @@ The light world is rounded, as its material demands: 10px on small parts, 20px o
 - The language toggle is an `EN / ES` pair in the label face with a hairline separator; the active side takes the accent. The theme toggle is a 46×25 capsule whose 19px knob slides between the two worlds and carries a drawn sun or moon.
 
 ### Signature: the eight section mechanics
-Each section opens with a mechanic no other section uses, and this is the system's load-bearing rule. **Hero** — masthead plus a status strip pinned to the viewport bottom, with no label above the name and no descriptor beneath it. **About** — a run-in head: the section name is set inline in display type and the prose continues in the same line flow. **Impact** — a ruled ledger where the figures carry the display type and the section name demotes to the table caption. **Trajectory** — a spine line against a hairline, with rail endpoints carrying the display type. **Stack** — a spec sheet whose head occupies the first row of the same two-column grid as the data. **AI-First** — corner marginalia: the section name runs flush right like a running head over a full-bleed orbit. **Credentials** — a hanging indent beside the first row, with one row grammar shared by every group. **Contact** — a baseline-aligned pair on the same left edge as every other section.
+Each section opens with a mechanic no other section uses, and this is the system's load-bearing rule. **Hero** — masthead plus a status strip pinned to the viewport bottom, with no label above the name and no descriptor beneath it. **About** — a strip, not a section: one untitled sentence in the body face with its two results in bold, on a hairline band between the first screen and the projects. **Trajectory** — a spine line against a hairline, with rail endpoints carrying the display type. **Stack** — a spec sheet whose head occupies the first row of the same two-column grid as the data. **AI-First** — corner marginalia: the section name runs flush right like a running head over a full-bleed orbit. **Credentials** — a hanging indent beside the first row, with one row grammar shared by every group. **Contact** — a baseline-aligned pair on the same left edge as every other section.
 
 ### Signature: generative canvases
 Three canvases (particle sphere in the hero, reactive lines behind About, kinetic grid behind Trajectory) are recoloured per theme from CSS tokens and ship on every device including phones. They mount lazily on scroll proximity and are skipped only under `prefers-reduced-motion`, where hand-built CSS analogues (masked dot fields, ruled line fields) take their place. They are decorative: `aria-hidden`, non-interactive except the hero sphere, which keeps vertical panning so a swipe both scrolls and stirs.

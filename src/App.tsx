@@ -5,7 +5,6 @@ import { Footer } from './components/Footer'
 import { MobileActionBar } from './components/MobileActionBar'
 import { Hero } from './components/sections/Hero'
 import { About } from './components/sections/About'
-import { Impact } from './components/sections/Impact'
 import { Projects } from './components/sections/Projects'
 import { Trajectory } from './components/sections/Trajectory'
 import { Stack } from './components/sections/Stack'
@@ -25,7 +24,6 @@ export default function App() {
       <main>
         <Hero />
         <About />
-        <Impact />
         <Projects />
         <Trajectory />
         <Stack />

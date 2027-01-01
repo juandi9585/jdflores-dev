@@ -34,7 +34,7 @@ src/
   content/       content.en.json, content.es.json, links.json — every word on the site
   i18n/          content.ts (the types, importing that JSON) + I18nProvider
   components/
-    sections/    Hero, About, Impact, Trajectory, Stack, AIFirst, Credentials, Contact
+    sections/    Hero, About, Projects, Trajectory, Stack, AIFirst, Credentials, Contact
     originkit/   ParticleSphere, ReactiveLines, KineticGrid (from Originkit MCP) + LazyViz wrapper
     ui/          Counter, BrandIcon, Icon (drawn arrows)
   data/          tools.ts (simple-icons brand marks)
@@ -61,10 +61,9 @@ public/
   linked from the nav footer and the contact ledger; a confidentiality-safe case study
   (problem / what was built / what it removed / stack, with no client visuals) is the
   highest-value remaining addition.
-- **The "90%+" claim:** still stated across Hero, About, Impact (x2) and Trajectory (x2) with
+- **The "90%+" claim:** still stated across Hero, About and Trajectory (x2) with
   no denominator, baseline or timeframe. Highest-credibility fix is to carry the exact figure
-  and a before/after in the Impact ledger's `note` field, and let the other mentions stay
-  qualitative. Needs real numbers from Juan.
+  and a before/after in the Trajectory role, and let the other mentions stay qualitative. Needs real numbers from Juan.
 
 ## Edit the content
 
@@ -80,7 +79,7 @@ Every word lives in `src/content/content.en.json`, `content.es.json` and `links.
   Repository". It writes straight to the files on disk and commits nothing.
 
 `scripts/check-content.mjs` runs before every build and is the real schema: required fields,
-unknown keys, the Impact metric union (`count` with a number, `text` with a string), and parity
+unknown keys, and parity
 between the two languages on the lists that describe the same facts. A malformed edit fails the
 build, so the live site keeps serving the previous version and the error is readable in the
 repository's Actions tab.

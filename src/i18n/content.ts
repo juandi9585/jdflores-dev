@@ -17,17 +17,6 @@ export type Lang = 'en' | 'es'
 
 export type Segment = { t: string; accent?: boolean }
 
-export type Metric = {
-  kind: 'count' | 'text'
-  /** for kind 'count' */
-  value?: number
-  suffix?: string
-  /** for kind 'text' */
-  text?: string
-  label: string
-  note: string
-}
-
 export type Role = {
   period: string
   company: string
@@ -64,7 +53,7 @@ export type Project = {
 }
 
 export type Content = {
-  nav: { about: string; impact: string; projects: string; work: string; stack: string; method: string; contact: string; resume: string; close: string }
+  nav: { about: string; projects: string; work: string; stack: string; method: string; contact: string; resume: string; close: string }
   hero: {
     role: string
     name: string
@@ -75,8 +64,7 @@ export type Content = {
     ctaSecondary: string
     scrollCue: string
   }
-  about: { title: string; body: string[]; signature: string }
-  impact: { title: string; lead: string; metrics: Metric[] }
+  about: { text: Segment[] }
   projects: {
     title: string
     body: string
@@ -123,7 +111,7 @@ export type Content = {
 }
 
 /* TypeScript reads a JSON import as its literal shape, where `kind` is a plain
-   string rather than the 'count' | 'text' union, so the assertion is the only
+   string rather than a union, so the assertion is the only
    way to hand these files to the app. The check script is what actually
    guarantees the shape, and it runs before tsc on every build. */
 export const en = enJson as unknown as Content

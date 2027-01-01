@@ -1,7 +1,6 @@
 {
   "nav": {
-    "about": "Perfil",
-    "impact": "Impacto",
+    "about": "Sobre mí",
     "projects": "Proyectos",
     "work": "Trayectoria",
     "stack": "Stack",
@@ -39,42 +38,23 @@
     "scrollCue": "Desliza"
   },
   "about": {
-    "title": "Un ingeniero que construye agentes de IA.",
-    "body": [
-      "Ingeniero de Sistemas de la UNIMET con Trabajo Final de Grado con mención honorífica, especialista en Inteligencia Artificial. Tengo experiencia comprobada desarrollando arquitecturas full-stack y agentes de IA que han generado reducciones sustanciales de costos operativos en el sector bancario.",
-      "Trabajo como ingeniero freelance usando las últimas herramientas de desarrollo con IA (principalmente Claude Code) para diseñar, orquestar y entregar software en producción más rápido que los equipos tradicionales. Mi base es la orquestación de flujos con n8n, el ecosistema de Google Cloud y el software escalable."
-    ],
-    "signature": "Del front-end a los agentes de IA: un solo arquitecto, de punta a punta."
-  },
-  "impact": {
-    "title": "Resultados, no entregables.",
-    "lead": "Cada proyecto se mide por lo que eliminó: costos, horas y cuellos de botella manuales.",
-    "metrics": [
+    "text": [
       {
-        "kind": "count",
-        "value": 94,
-        "suffix": "%",
-        "label": "Reducción de costos operativos",
-        "note": "Solución de soporte agéntico · sector bancario"
+        "t": "Construyo de punta a punta, del front-end a los agentes de IA. En banca, eso significó "
       },
       {
-        "kind": "count",
-        "value": 90,
-        "suffix": "%+",
-        "label": "Horas-hombre ahorradas",
-        "note": "Aplicativo de análisis de crédito con IA"
+        "t": "94% menos costos operativos",
+        "accent": true
       },
       {
-        "kind": "text",
-        "text": "End-to-end",
-        "label": "Entrega integral",
-        "note": "Front-end, back-end, agentes de IA y automatización · un solo arquitecto"
+        "t": " y "
       },
       {
-        "kind": "text",
-        "text": "Core",
-        "label": "Migración de pagos",
-        "note": "Líder de versionado y liberaciones · IBM AS/400 · banca"
+        "t": "más de 90% menos horas-hombre",
+        "accent": true
+      },
+      {
+        "t": "."
       }
     ]
   },
