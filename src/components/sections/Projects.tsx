@@ -44,70 +44,62 @@ const restOf = (clip: HTMLElement): Keyframe => {
 }
 const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
+/** pages between two frames on the closed ring: the first has the last one at its left */
+const ring = (i: number, at: number, n: number) => i - at - n * Math.round((i - at) / n)
+
 /* On a phone the neighbours stand behind the active frame, at both sides. Each
    page of the carousel still scrolls as usual; only its frame is drawn nearer.
-   The ring is closed, so the first frame has the last one at its left.
-   The browser itself ties the frames to the scroll (ScrollTimeline). Moving them
-   from a scroll event lands a frame late, and the cards shake back and forth;
-   that path is only the fallback where ScrollTimeline is missing. */
-function fanOut(tr: HTMLElement): () => void {
+   The browser itself ties the frames to the scroll (ScrollTimeline), and only the
+   few that can be seen: nothing here runs per frame. Moving them from a scroll
+   event lands a frame late and the cards shake; that path is only the fallback. */
+function fanOut(tr: HTMLElement) {
   const w = tr.clientWidth
-  const cells = [...tr.querySelectorAll<HTMLElement>('.reel__item')]
-  const frames = cells.map((c) => c.querySelector<HTMLElement>('.reel__frame')!)
+  const frames = [...tr.querySelectorAll<HTMLElement>('.reel__frame')]
   const widths = frames.map((f) => f.offsetWidth)
-  const n = cells.length
+  const n = frames.length
   const step = Math.min(w * 0.36, 260)
-  const nearOf = (i: number, at: number) => i - at - n * Math.round((i - at) / n)
   const pose = (i: number, at: number) => {
-    const near = nearOf(i, at)
+    const near = ring(i, at, n)
     const far = Math.abs(near)
     const k = Math.min(1, far)
     // halfway, where they trade places, the two cards stand just clear of each other
     const other = widths[(i + (near > 0 ? n - 1 : 1)) % n]
     const part = Math.max(0, ((widths[i] + other) * 0.465 + 8 - step) / 2) * 4 * k * (1 - k)
     return {
-      card: {
-        transform: `translateX(${near * step + Math.sign(near) * part - (i - at) * w}px) scale(${1 - k * 0.14})`,
-        opacity: Math.max(0, Math.min(1, 2.6 - 1.6 * far)), // one neighbour per side
-      },
-      veil: { opacity: k * 0.5 },
+      transform: `translateX(${near * step + Math.sign(near) * part - (i - at) * w}px) scale(${1 - k * 0.14})`,
+      opacity: Math.max(0, Math.min(1, 3 - 2 * far)), // one neighbour per side: gone at 1.5, when the active one changes
     }
   }
 
   const Timeline = (window as unknown as { ScrollTimeline?: new (o: object) => AnimationTimeline }).ScrollTimeline
-  const runs: Animation[] = []
-  if (Timeline) {
-    const timeline = new Timeline({ source: tr, axis: 'x' })
-    const stops = Array.from({ length: (n - 1) * 10 + 1 }, (_, s) => s / 10)
-    frames.forEach((f, i) => {
-      const poses = stops.map((at) => pose(i, at))
-      runs.push(f.animate(poses.map((p) => p.card), { timeline, fill: 'both' }))
-      runs.push(f.animate(poses.map((p) => p.veil), { timeline, fill: 'both', pseudoElement: '::after' }))
-    })
-  }
+  const timeline = Timeline && new Timeline({ source: tr, axis: 'x' })
+  const runs: (Animation | undefined)[] = []
   const place = () => {
     const at = tr.scrollLeft / w
-    cells.forEach((c, i) => {
-      const far = Math.abs(nearOf(i, at))
-      c.style.zIndex = String(n - Math.round(far))
-      c.toggleAttribute('data-far', far > 1.5) // faded out: not there to be tapped either
-      if (Timeline) return
-      const p = pose(i, at)
-      frames[i].style.transform = p.card.transform
-      frames[i].style.opacity = String(p.card.opacity)
-      frames[i].style.setProperty('--veil', String(p.veil.opacity))
-    })
+    frames.forEach((f, i) => Object.assign(f.style, pose(i, at)))
   }
-  place()
-  tr.addEventListener('scroll', place, { passive: true })
-  return () => {
-    tr.removeEventListener('scroll', place)
-    runs.forEach((r) => r.cancel())
-    cells.forEach((c, i) => {
-      c.style.zIndex = ''
-      c.removeAttribute('data-far')
-      frames[i].removeAttribute('style')
-    })
+  if (!timeline) {
+    place()
+    tr.addEventListener('scroll', place, { passive: true })
+  }
+  return {
+    /** keep only the frames that can show before the active one changes again */
+    near(active: number) {
+      if (!timeline) return
+      frames.forEach((f, i) => {
+        const on = Math.abs(ring(i, active, n)) <= 1
+        if (on === !!runs[i]) return
+        runs[i]?.cancel()
+        runs[i] = on
+          ? f.animate(Array.from({ length: (n - 1) * 10 + 1 }, (_, s) => pose(i, s / 10)), { timeline, fill: 'both' })
+          : undefined
+      })
+    },
+    stop() {
+      tr.removeEventListener('scroll', place)
+      runs.forEach((r) => r?.cancel())
+      frames.forEach((f) => f.removeAttribute('style'))
+    },
   }
 }
 
@@ -150,7 +142,20 @@ function Frame({
   const flight = useRef<Animation | null>(null)
   const [shown, setShown] = useState(false)
   const [posterOk, setPosterOk] = useState(true)
+  const [told, setTold] = useState(false)
   const what = p.shows || p.name
+
+  // the word unfolds once the card has settled, never during the swipe
+  useEffect(() => {
+    if (!hint) return
+    const on = setTimeout(() => setTold(true), 1000)
+    const off = setTimeout(() => setTold(false), 4000)
+    return () => {
+      clearTimeout(on)
+      clearTimeout(off)
+      setTold(false)
+    }
+  }, [hint])
 
   useEffect(() => {
     const v = vid.current
@@ -241,7 +246,7 @@ function Frame({
         )}
       </dialog>
       <button type="button" className="reel__zoom" aria-label={peek ? p.name : `${labels.expand}. ${what}`} aria-haspopup={peek ? undefined : 'dialog'} onClick={onOpen}>
-        <span className="reel__badge" data-hint={hint || undefined}>
+        <span className="reel__badge" data-hint={told || undefined}>
           <span className="reel__badge-text">
             <span>{labels.expand}</span>
           </span>
@@ -311,7 +316,7 @@ export function Projects() {
 
   useEffect(() => {
     const tr = track.current
-    if (!tr) return
+    if (!tr || !wide) return
     let raf = 0
     const onScroll = () => {
       if (raf) return
@@ -330,23 +335,60 @@ export function Projects() {
     }
   }, [measure, wide])
 
+  // on a phone every project is one page: the active one is whichever fills over half of it
+  useEffect(() => {
+    const tr = track.current
+    if (!tr || wide) return
+    const cells = [...tr.querySelectorAll('.reel__item')]
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.intersectionRatio >= 0.5 && setActive(cells.indexOf(e.target))),
+      { root: tr, threshold: 0.5 },
+    )
+    cells.forEach((c) => io.observe(c))
+    // the bubbles and the code rain hold still during a swipe and leave it the whole frame
+    const root = document.documentElement
+    let idle = 0
+    const rest = () => root.removeAttribute('data-reel-moving')
+    const onScroll = () => {
+      if (!root.hasAttribute('data-reel-moving')) root.setAttribute('data-reel-moving', '')
+      clearTimeout(idle)
+      idle = window.setTimeout(rest, 150)
+    }
+    tr.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      io.disconnect()
+      tr.removeEventListener('scroll', onScroll)
+      clearTimeout(idle)
+      rest()
+    }
+  }, [wide])
+
+  const fan = useRef<ReturnType<typeof fanOut> | null>(null)
+  const activeNow = useRef(active)
+  activeNow.current = active
   useLayoutEffect(() => {
     const tr = track.current
     if (!tr || wide) return
-    let undo = fanOut(tr)
+    const build = () => {
+      fan.current?.stop()
+      fan.current = fanOut(tr)
+      fan.current.near(activeNow.current)
+    }
+    build()
     // the observer sees real size changes, not the address bar sliding away
     let first = true
     const ro = new ResizeObserver(() => {
-      if (first) return void (first = false)
-      undo()
-      undo = fanOut(tr)
+      if (first) first = false
+      else build()
     })
     ro.observe(tr)
     return () => {
       ro.disconnect()
-      undo()
+      fan.current?.stop()
+      fan.current = null
     }
   }, [wide, items]) // items: a language switch mounts new frames
+  useLayoutEffect(() => fan.current?.near(active), [active])
 
   // is the reel on screen at all (against the viewport, not the track)
   useEffect(() => {
@@ -446,6 +488,9 @@ export function Projects() {
                   key={p.slug}
                   data-frame={p.frame}
                   data-active={i === active || undefined}
+                  /* not beside the active one: faded out, and not there to be tapped */
+                  data-far={(!wide && Math.abs(ring(i, active, n)) > 1) || undefined}
+                  style={wide ? undefined : { zIndex: n - Math.abs(ring(i, active, n)) }}
                   data-reveal-item
                 >
                   <Frame

@@ -836,6 +836,14 @@ versión con el marco grande tampoco le sirvió: no cabían el video entero, el 
   scroll llega un cuadro tarde y la tarjeta retrocedía hasta 9 px unas 25 veces por deslizamiento; eso
   queda solo como respaldo donde no existe la API. `.reel__strip` mide páginas exactas: si un vecino
   alarga el scroll, todo se descentra. Un `!important` sobre opacity o transform devuelve el temblor.
+- **Rendimiento:** con la CPU frenada 6x, deslizar iba a 38 fps frente a 50 del sitio anterior; ahora
+  46-47 en claro (anterior: 46) y 54 en oscuro (anterior: 55,5). Lo que pesaba, medido con trazas:
+  - Código en cada cuadro de scroll. Ahora la tarjeta activa la decide un `IntersectionObserver` y solo
+    se animan las tres que se ven.
+  - Animaciones de ancho (la palabra «Ampliar» y los puntos), que recolocan la página en cada cuadro.
+  - Animaciones infinitas fuera de pantalla (la órbita de logos y la flecha del hero): se paran solas
+    con `content-visibility: auto`.
+  - El fondo: burbujas y lluvia se congelan mientras se desliza (`data-reel-moving` en `<html>`).
 - **Cruces limpios:** los vecinos se apagan con un velo (`::after`), no con transparencia, y las
   tarjetas se separan a mitad de camino. Su video se precarga para no fundirse con la miniatura.
 - **Revisar animaciones cuadro a cuadro** (30 por segundo), no con una hoja de un cuadro por segundo.

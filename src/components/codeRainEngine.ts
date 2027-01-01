@@ -179,6 +179,10 @@ export function createRain(canvas: HTMLCanvasElement, opts: { dpr?: number } = {
     // clamped, so a tab coming back from the background does not jump
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
+    if (document.documentElement.hasAttribute('data-reel-moving')) {
+      raf = requestAnimationFrame(frame) // held while the projects reel is being swiped
+      return
+    }
     for (const c of columns) {
       c.acc += dt * 1000
       while (c.acc >= c.stepMs) {

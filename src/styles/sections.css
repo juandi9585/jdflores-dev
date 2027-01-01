@@ -405,6 +405,8 @@
 }
 .hero__stat--cue {
   margin-left: auto;
+  content-visibility: auto; /* same for the nudging arrow */
+  contain-intrinsic-size: auto 6em auto 3.4em;
   color: var(--muted);
   transition: color var(--dur-fast) var(--ease-out);
 }
@@ -504,6 +506,7 @@
   display: grid;
   place-items: center;
   --orbit-r: 150px;
+  content-visibility: auto; /* its endless spin stops while it is off screen */
 }
 .orbit__core {
   position: relative;
@@ -1845,19 +1848,12 @@
   display: inline-block;
   width: 0.5em;
 }
-.reel__badge[data-hint] .reel__badge-text {
-  animation: reel-hint 3.8s 0.7s var(--ease-arrive);
+.reel--narrow .reel__item:not([data-active]) .reel__badge-text {
+  transition: none;
 }
-/* the label opens, stays long enough to be read, and folds into the icon */
-@keyframes reel-hint {
-  0%,
-  100% {
-    grid-template-columns: 0fr;
-  }
-  15%,
-  85% {
-    grid-template-columns: 1fr;
-  }
+/* a transition, not a long keyframe: width is laid out on every frame it moves */
+.reel__badge[data-hint] .reel__badge-text {
+  grid-template-columns: 1fr;
 }
 @media (hover: hover) {
   .reel__zoom:hover .reel__badge-text {
@@ -2115,6 +2111,7 @@
   pointer-events: auto;
 }
 .reel--narrow .reel__item[data-far] > .reel__frame {
+  opacity: 0;
   pointer-events: none;
 }
 .reel--narrow .reel__frame {
@@ -2128,8 +2125,12 @@
   inset: calc(-1 * var(--frame-b, 1px));
   border-radius: inherit;
   background: var(--ink);
-  opacity: var(--veil, 0);
+  opacity: 0.5;
   pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.reel--narrow .reel__item[data-active] > .reel__frame::after {
+  opacity: 0;
 }
 .reel--narrow .reel__frame[data-frame='desktop'] {
   --fw: min(80vw, var(--band) * 1.6);
@@ -2163,9 +2164,8 @@
   height: 6px;
   border-radius: 999px;
   background: var(--line);
-  transition:
-    width var(--dur) var(--ease-arrive),
-    background var(--dur) var(--ease-out);
+  /* the width snaps: easing it lays the page out on every frame of a swipe */
+  transition: background var(--dur) var(--ease-out);
 }
 .reel__dots span[data-on] {
   width: 20px;
