@@ -78,7 +78,7 @@ function useCanvasAnimation({
     deferStart?: boolean
     transparent?: boolean
     onSetup?: (ctx: CanvasRenderingContext2D, state: CanvasState) => void
-    onDraw: (ctx: CanvasRenderingContext2D, state: CanvasState) => void
+    onDraw: (ctx: CanvasRenderingContext2D, state: CanvasState) => boolean
 }) {
     const containerRef = useRef<HTMLDivElement>(null)
     const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -122,8 +122,10 @@ function useCanvasAnimation({
         }
 
         const loop = () => {
-            onDrawRef.current(ctx, st)
-            st.animationId = requestAnimationFrame(loop)
+            // LOCAL MODIFICATION: upstream redrew the same lines forever. Once they
+            // settle the loop ends; the pointer, a finger or a scroll restarts it.
+            const moving = onDrawRef.current(ctx, st)
+            st.animationId = moving ? requestAnimationFrame(loop) : 0
         }
 
         const start = () => {
@@ -348,6 +350,13 @@ export default function InteractiveLines(props: any) {
                 e.fillRect(-x, -x, 2 * x, 2 * x)
                 e.restore()
             }
+
+            return (
+                Math.abs(a.targetX - a.x) > 0.5 ||
+                Math.abs(a.targetY - a.y) > 0.5 ||
+                Math.abs(h - o.linesNum) > 0.01 ||
+                Math.abs(b - o.bias) > 0.0005
+            )
         },
     })
 
@@ -360,17 +369,12 @@ export default function InteractiveLines(props: any) {
 
         let t = e.getBoundingClientRect()
 
-        // Mouse handler — updates targetX/Y, also starts rAF on first move
-        let started = false
+        // Mouse handler — updates targetX/Y and wakes the loop if it has settled
         let r = (ev: MouseEvent) => {
             if (!stateRef.current.isVisible) return
             mouseRef.current.targetX = ev.clientX - t.left
             mouseRef.current.targetY = ev.clientY - t.top
-            // deferStart: kick off animation on first mousemove
-            if (!started) {
-                started = true
-                ;(canvasRef.current as any)?.__canvasStart?.()
-            }
+            start()
         }
 
         // Scroll handler — refreshes bounding rect
@@ -390,8 +394,6 @@ export default function InteractiveLines(props: any) {
         // does, and scrolling past the section is enough to bring it to life
         // even before anything is touched.
         const start = () => {
-            if (started) return
-            started = true
             ;(canvasRef.current as any)?.__canvasStart?.()
         }
 

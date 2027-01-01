@@ -625,3 +625,26 @@
 :root[data-theme='light'] .reel__dots span[data-on] {
   background: var(--water);
 }
+
+/* Glass on a phone (also one asking for the desktop site): a backdrop blur is
+   recomputed on every frame in which anything behind it moves, and here the
+   bubbles always do. The plates and the nav are more opaque and blur nothing. */
+@media (max-width: 900px), (pointer: coarse) {
+  :root[data-theme='light'] {
+    --plate: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.76));
+  }
+  :root[data-theme='light'] .about {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(226, 235, 245, 0.74));
+  }
+  :root[data-theme='light'] :is(.nav::after, .actionbar__item) {
+    background: rgba(255, 255, 255, 0.97);
+  }
+  :root[data-theme='light'] :is(.hero__status, .about, .aifirst, .aifirst__claims, .timeline, .specsheet, .cred__table, .contact__pair, .aifirst__strip, .footer),
+  :root[data-theme] .nav::after {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root[data-theme='dark'] .nav::after {
+    background: rgba(10, 12, 16, 0.97);
+  }
+}

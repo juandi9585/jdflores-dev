@@ -1422,8 +1422,6 @@
     min-height: 52px;
     padding-inline: var(--space-m);
     background: rgba(10, 12, 16, 0.96);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     font-family: var(--font-label);
     font-size: var(--step--2);
     letter-spacing: var(--label-track-tight);
@@ -1894,9 +1892,10 @@
   margin-right: calc(-1 * max(var(--gutter), (100vw - var(--container)) / 2 + var(--gutter)));
 }
 .reel--wide .reel__leader {
+  /* as tall as what it says: stretched to the row it was up to half empty */
+  align-self: start;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: var(--space-l);
   margin-block: 8px;
 }

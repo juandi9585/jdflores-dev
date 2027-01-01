@@ -877,3 +877,29 @@ visible entre la portada y el carrusel (`About.tsx`, `#about`, «Sobre mí» en 
   Google Cloud en AI-First y Stack; AS/400 y las dos cifras en Trayectoria.
 - **Las líneas de `ReactiveLines` se conservan** detrás de la franja.
 - **Menú → Proyectos:** aterriza en el título en todos los anchos, y el carrusel cabe entero en 1310×610.
+- **El 94% vive solo en la portada** (decisión de JD): la franja lleva únicamente las horas-hombre.
+
+## 25. Panel del carrusel y rendimiento en móvil (2027-01-01)
+**Panel izquierdo (PC).** Se estiraba hasta cubrir también el texto bajo el clip: 511–766 px de alto con
+183–387 vacíos, en PC real y en «sitio de escritorio». Ahora mide lo que su contenido (349–420 px).
+
+**Causas del lag, medidas** quitando piezas una a una con GPU por software a 411×780 y DPR 2.75. Son números
+relativos: dicen dónde está el coste, no los fps de un teléfono. Falta confirmarlo en el Android de JD.
+
+| Sección (claro) | antes | después |
+|---|---|---|
+| Portada | 8–9 fps | 61 |
+| Franja | 47–48 | 60–61 |
+| Proyectos | 13–24 | 61 |
+| Credenciales / Contacto | 41–42 | 61 |
+
+En oscuro: portada 11–13 → 60, Proyectos 30–39 → 44–45.
+
+- **Esfera** (`ParticleSphere`, LOCAL MODIFICATION): un dibujo pasó de 86 a 3,5 ms. Cada partícula era una malla
+  de 112 triángulos y ahora es un punto redondeado en el shader, del mismo diámetro. El lienzo era 2,5× su hueco
+  y la máscara de `.hero__viz` ocultaba el 84%: ahora 1× hasta 900px y 1,5× en otras pantallas táctiles. Las
+  posiciones solo se suben mientras algo las empuja. Mismo aspecto y misma respuesta al dedo.
+- **Desenfoque de fondo:** en pantallas táctiles o hasta 900px, las placas y la barra son más opacas y no
+  desenfocan (final de `aero.css`).
+- **`ReactiveLines`** para su bucle cuando las líneas se asientan, como ya hacía `KineticGrid`.
+- **Descartado:** burbujas y lluvia de código apenas cambiaban la medida.

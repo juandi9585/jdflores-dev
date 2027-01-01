@@ -6,8 +6,8 @@ import { useTheme } from '../../theme/ThemeProvider'
 
 const ReactiveLines = lazy(() => import('../originkit/ReactiveLines'))
 
-/* Composition: a strip, not a section. One sentence on who he is, with the two
-   results that back it, between the first screen and the projects it leads to.
+/* Composition: a strip, not a section. One sentence on who he is, with the
+   result that backs it, between the first screen and the projects it leads to.
    It has no visible title, so the landmark is named for screen readers. */
 export function About() {
   const { t } = useI18n()

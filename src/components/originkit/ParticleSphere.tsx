@@ -17,9 +17,6 @@ import {
     BufferGeometry,
     Float32BufferAttribute,
     PointsMaterial,
-    SphereGeometry,
-    MeshBasicMaterial,
-    InstancedMesh,
     Matrix4,
     Group,
     Vector3,
@@ -279,7 +276,16 @@ export default function ParticleSphereRefactor({
 
         // Canvas overflow multiplier - makes canvas larger than container to prevent clipping
         // The sphere and camera remain the same, just more "empty space" around the edges
-        const canvasOverflowMultiplier = 2.5 // 50% larger canvas on each side
+        // LOCAL MODIFICATION: upstream used 2.5 everywhere. Up to 900px .hero__viz
+        // carries a mask, which clips at its own box, so 84% of those pixels were
+        // drawn and never seen. Other touch screens get a smaller margin: a phone
+        // asking for the desktop site was filling an 8 megapixel canvas.
+        const canvasOverflowMultiplier = window.matchMedia("(max-width: 900px)")
+            .matches
+            ? 1
+            : window.matchMedia("(pointer: coarse)").matches
+              ? 1.5
+              : 2.5
         const canvasWidth = containerWidth * canvasOverflowMultiplier
         const canvasHeight = containerHeight * canvasOverflowMultiplier
 
@@ -318,7 +324,7 @@ export default function ParticleSphereRefactor({
         cameraRef.current = camera
 
         // Renderer setup - canvas is larger than container to prevent clipping
-        const renderer = new WebGLRenderer({ antialias: true, alpha: true })
+        const renderer = new WebGLRenderer({ alpha: true })
         renderer.setSize(canvasWidth, canvasHeight)
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
         renderer.outputColorSpace = "srgb"
@@ -390,85 +396,56 @@ export default function ParticleSphereRefactor({
         const particleShape = particlesConfig.shape || "sphere"
         let particles: any
 
-        if (particleShape === "sphere") {
-            // Round particles using actual sphere geometries with InstancedMesh
-            // Convert screen-space particle size to world-space radius to match visual size
-            const sphereRadius = particleSize * 0.15 // Adjust this factor to match visual size
-            const sphereGeometry = new SphereGeometry(sphereRadius, 8, 8)
-            // Use MeshBasicMaterial with AdditiveBlending for the glow effect
-            const sphereMaterial = new MeshBasicMaterial({
-                color: 0xffffff,
-                blending: AdditiveBlending,
-                transparent: particleOpacity < 1,
-                opacity: particleOpacity,
-            })
+        // LOCAL MODIFICATION: upstream drew every round particle as its own 8x8
+        // sphere, some 470,000 triangles a frame for dots 3px wide. They are points
+        // now, one vertex each: `size` gives the same diameter on screen and the
+        // shader rounds them and softens the edge, so MSAA went too.
+        const round = particleShape === "sphere"
+        const particlesGeometry = new BufferGeometry()
+        particlesGeometry.setAttribute(
+            "position",
+            new Float32BufferAttribute(vertices, 3)
+        )
 
-            particles = new InstancedMesh(
-                sphereGeometry,
-                sphereMaterial,
-                particlesCount
-            )
-
-            // Set positions for each instance
-            const matrix = new Matrix4()
-            for (let i = 0; i < particlesCount; i++) {
-                const idx = i * 3
-                matrix.setPosition(
-                    vertices[idx],
-                    vertices[idx + 1],
-                    vertices[idx + 2]
-                )
-                particles.setMatrixAt(i, matrix)
-            }
-            particles.instanceMatrix.needsUpdate = true
-
-            // Set up instance colors (per-instance coloring)
-            const instanceColors = new Float32Array(particlesCount * 3)
-            for (let i = 0; i < particlesCount; i++) {
-                const idx = i * 3
-                instanceColors[idx] = baseColorObj.r
-                instanceColors[idx + 1] = baseColorObj.g
-                instanceColors[idx + 2] = baseColorObj.b
-            }
-            particles.instanceColor = new Float32BufferAttribute(
-                instanceColors,
-                3
-            )
-            sphereMaterial.vertexColors = false
-            particles.instanceColor.needsUpdate = true
-        } else {
-            // Square particles using Points
-            const particlesGeometry = new BufferGeometry()
-            particlesGeometry.setAttribute(
-                "position",
-                new Float32BufferAttribute(vertices, 3)
-            )
-
-            // Set up vertex colors (per-vertex coloring)
-            const colors = new Float32Array(particlesCount * 3)
-            for (let i = 0; i < particlesCount; i++) {
-                const idx = i * 3
-                colors[idx] = baseColorObj.r
-                colors[idx + 1] = baseColorObj.g
-                colors[idx + 2] = baseColorObj.b
-            }
-            particlesGeometry.setAttribute(
-                "color",
-                new Float32BufferAttribute(colors, 3)
-            )
-
-            const particlesMaterial = new PointsMaterial({
-                size: particleSize,
-                color: 0xffffff, // White multiplier when using vertexColors
-                blending: AdditiveBlending,
-                depthTest: false,
-                transparent: particleOpacity < 1,
-                opacity: particleOpacity,
-                vertexColors: true, // Enable vertex colors
-            })
-
-            particles = new Points(particlesGeometry, particlesMaterial)
+        // Set up vertex colors (per-vertex coloring)
+        const colors = new Float32Array(particlesCount * 3)
+        for (let i = 0; i < particlesCount; i++) {
+            const idx = i * 3
+            colors[idx] = baseColorObj.r
+            colors[idx + 1] = baseColorObj.g
+            colors[idx + 2] = baseColorObj.b
         }
+        particlesGeometry.setAttribute(
+            "color",
+            new Float32BufferAttribute(colors, 3)
+        )
+
+        const particlesMaterial = new PointsMaterial({
+            size: round
+                ? (2 * particleSize * 0.15) /
+                  Math.tan((adjustedFOV * Math.PI) / 360)
+                : particleSize,
+            color: 0xffffff, // White multiplier when using vertexColors
+            blending: AdditiveBlending,
+            depthTest: round,
+            transparent: round || particleOpacity < 1,
+            premultipliedAlpha: true,
+            opacity: particleOpacity,
+            vertexColors: true, // Enable vertex colors
+        })
+
+        if (round) {
+            particlesMaterial.onBeforeCompile = (shader: any) => {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                    "#include <color_fragment>",
+                    `#include <color_fragment>
+                    float edge = (0.5 - length(gl_PointCoord - 0.5)) / fwidth(gl_PointCoord.x) + 0.5;
+                    if (edge <= 0.0) discard;
+                    diffuseColor.a *= min(edge, 1.0);`
+                )
+            }
+        }
+        particles = new Points(particlesGeometry, particlesMaterial)
 
         particlesRef.current = particles
 
@@ -492,6 +469,7 @@ export default function ParticleSphereRefactor({
         // Delta time tracking for frame-rate independent animation
         let lastFrameTime = performance.now()
         let onScreen = true
+        let stirred = false
         const targetDeltaTime = 1000 / 60 // Reference delta time (60 FPS = 16.67ms)
 
         // Lerp factor: smoothing 0 = instant (factor=1), smoothing 1 = very smooth (factor=0.03)
@@ -737,27 +715,15 @@ export default function ParticleSphereRefactor({
             }
 
             // Update particle positions and colors (ALWAYS, not just when cursor is enabled)
-            const particleShape = particlesConfig.shape || "sphere"
+            // LOCAL MODIFICATION: the turning lives in the group, so the points
+            // only change while something pushes them. Upstream rewrote and
+            // re-uploaded all of them every frame. One last pass settles them.
+            const wasStirred = stirred
+            stirred = particleDisplacementsRef.current.some(
+                (d) => d.lengthSq() > 1e-8
+            )
 
-            if (particleShape === "sphere" && particlesRef.current) {
-                // Update InstancedMesh positions
-                const matrix = new Matrix4()
-
-                for (
-                    let i = 0;
-                    i < baseParticlePositionsRef.current.length;
-                    i++
-                ) {
-                    const basePos = baseParticlePositionsRef.current[i]
-                    const displacement = particleDisplacementsRef.current[i]
-                    const finalPos = new Vector3()
-                    finalPos.copy(basePos)
-                    finalPos.add(displacement)
-                    matrix.setPosition(finalPos.x, finalPos.y, finalPos.z)
-                    particlesRef.current.setMatrixAt(i, matrix)
-                }
-                particlesRef.current.instanceMatrix.needsUpdate = true
-            } else if (particleShape === "cube" && particlesRef.current) {
+            if ((stirred || wasStirred) && particlesRef.current) {
                 // Update Points geometry positions and colors
                 const positions =
                     particlesRef.current.geometry.attributes.position
@@ -1477,7 +1443,7 @@ export default function ParticleSphereRefactor({
         const resolved = resolveTokenColor(sphereColor)
         const rgba = parseColorToRgba(resolved || sphereColor)
         const c = resolved ? new Color(resolved) : new Color(rgba.r, rgba.g, rgba.b)
-        const attr = particles.instanceColor ?? particles.geometry.getAttribute("color")
+        const attr = particles.geometry.getAttribute("color")
         if (!attr) return
         for (let i = 0; i < attr.count; i++) attr.setXYZ(i, c.r, c.g, c.b)
         attr.needsUpdate = true
