@@ -134,6 +134,8 @@ collections:
                   - { name: live, label: Enlace en vivo, widget: string, required: false, i18n: true, hint: Debe empezar por https:// }
                   - { name: code, label: Enlace al código, widget: string, required: false, i18n: true, hint: Debe empezar por https:// }
                   - { name: demo, label: Es una demo, widget: boolean, required: false, default: false, i18n: true, hint: 'Cambia «Abrir» por «Probar la demo»' }
+                  - { name: clip, label: Video por idioma, widget: string, required: false, i18n: true, hint: 'Solo si el video cambia con el idioma: nombre del mp4 y del jpg en public/projects/. Vacío = el identificador' }
+                  - { name: shows, label: Qué se ve en el video, widget: text, required: false, i18n: true, hint: 'Lo leen los lectores de pantalla. Vacío = el nombre' }
 
           - name: trajectory
             label: Trayectoria

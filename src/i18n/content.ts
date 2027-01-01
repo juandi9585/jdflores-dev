@@ -57,6 +57,10 @@ export type Project = {
   live?: string
   code?: string
   demo?: boolean
+  /** name of the video and poster in public/projects/ when they differ by language; the slug otherwise */
+  clip?: string
+  /** what the video shows, for screen readers; the name otherwise */
+  shows?: string
 }
 
 export type Content = {

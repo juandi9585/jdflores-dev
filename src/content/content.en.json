@@ -89,6 +89,16 @@
     "demo": "Try the demo",
     "items": [
       {
+        "slug": "ajedrez",
+        "name": "Chess with an AI coach",
+        "line": "A study board with an MCP connector: any compatible AI assistant sees your game, analyses it with Stockfish, moves the pieces and draws arrows, live.",
+        "stack": "React · Cloudflare Workers · MCP · Stockfish",
+        "frame": "phone",
+        "live": "https://ajedrez.juandi9585.workers.dev",
+        "clip": "ajedrez-en",
+        "shows": "Video: an AI assistant connected over MCP recommends Nxe5 with an arrow on the board, then plays out the whole line, which gives up the queen and ends in checkmate."
+      },
+      {
         "slug": "finanzas",
         "name": "Personal Finance",
         "line": "Spending, salary and investments in bolívares and dollars, at the day's BCV rate, with a budget per category.",

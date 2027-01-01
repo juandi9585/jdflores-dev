@@ -28,7 +28,7 @@ const CONTENT = {
   impact: { title: 's', lead: 's', metrics: 'metrics' },
   projects: {
     title: 's', body: 's', prev: 's', next: 's', of: 's', open: 's', code: 's', demo: 's',
-    items: [{ slug: 's', name: 's', line: 's', stack: 's', frame: 's', live: 's?', code: 's?', demo: 'b?' }],
+    items: [{ slug: 's', name: 's', line: 's', stack: 's', frame: 's', live: 's?', code: 's?', demo: 'b?', clip: 's?', shows: 's?' }],
   },
   trajectory: {
     title: 's', lead: 's', nowLabel: 's',
@@ -123,6 +123,7 @@ function checkProjects(file, items) {
     for (const k of ['live', 'code']) {
       if (typeof it[k] === 'string' && it[k] !== '' && !it[k].startsWith('https://')) fail(file, `${p}.${k}`, 'must start with https://')
     }
+    if (it.clip && !/^[a-z0-9-]+$/.test(it.clip)) fail(file, `${p}.clip`, 'must be lowercase letters, digits and dashes (it names the files in public/projects/)')
     if (typeof it.slug === 'string') {
       if (!/^[a-z0-9-]+$/.test(it.slug)) fail(file, `${p}.slug`, 'must be lowercase letters, digits and dashes (it names the files in public/projects/)')
       if (slugs.has(it.slug)) fail(file, `${p}.slug`, 'is used twice')

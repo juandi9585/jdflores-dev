@@ -794,3 +794,19 @@ DESIGN.md → Components → Motion; el código en `src/styles/motion.css`.
 - **Arnés:** en headless, capturar el móvil después de bajar hasta Trayectoria se cuelga. Ya
   pasaba antes de este cambio. Hay que lanzar un navegador por contexto y usar `page.clock` más
   `getAnimations()` para congelar los fotogramas de la entrada.
+
+## 21. Ajedrez en el reel, con el conector MCP demostrado (2026-12-31)
+Primer proyecto del reel. El video enseña la app arriba y, debajo, un asistente de IA que la maneja
+por su conector MCP: mira el tablero, analiza, dibuja una flecha y juega la variante.
+
+- **La demo es real.** `node scripts/capture-ajedrez.mjs [es] [en]` graba a la vez la app y a Claude
+  Code sin interfaz, conectado a `/mcp`. Solo están escritas las dos preguntas del usuario y unas
+  instrucciones de estilo (idioma, respuestas cortas, una jugada por llamada). Después se recortan
+  las esperas; no se reordena nada. Cada toma da respuestas distintas: hay que releerlas.
+- **Sin datos de nadie.** Corre contra `wrangler dev` en `ajedrez/worker` con `AUTH_DEV`, que da un
+  usuario de prueba nuevo en cada toma. El panel del chat es propio, no imita a ningún asistente.
+- **Un video por idioma.** Campos opcionales de un proyecto: `clip` (nombre del mp4 y el jpg cuando
+  cambian con el idioma) y `shows` (qué se ve, para lectores de pantalla). Están en el editor.
+- **Letra del chat a 21 px sobre 390:** en un teléfono el marco mide unos 205 px de ancho.
+- **Arreglado de paso:** el video activo a veces no arrancaba (3 de 36 cargas). El observador leía el
+  primer aviso del lote en vez del último. Tras el arreglo, 40 de 40.

@@ -89,6 +89,16 @@
     "demo": "Probar la demo",
     "items": [
       {
+        "slug": "ajedrez",
+        "name": "Ajedrez con entrenador de IA",
+        "line": "Tablero de estudio con conector MCP: cualquier asistente de IA compatible ve tu partida, la analiza con Stockfish, mueve las piezas y dibuja flechas en vivo.",
+        "stack": "React · Cloudflare Workers · MCP · Stockfish",
+        "frame": "phone",
+        "live": "https://ajedrez.juandi9585.workers.dev",
+        "clip": "ajedrez",
+        "shows": "Video: un asistente de IA conectado por MCP recomienda Cxe5 con una flecha en el tablero y luego juega la variante completa, que entrega la dama y termina en jaque mate."
+      },
+      {
         "slug": "finanzas",
         "name": "Finanzas personales",
         "line": "Gastos, sueldo e inversiones en bolívares y dólares, con la tasa BCV del día y presupuesto por categoría.",

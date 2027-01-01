@@ -56,12 +56,12 @@ function Frame({
     <div
       className="reel__frame"
       data-frame={p.frame}
-      {...(reduced ? {} : { role: 'img', 'aria-label': p.name })}
+      {...(reduced ? {} : { role: 'img', 'aria-label': p.shows || p.name })}
     >
       {posterOk && (
         <img
           className="reel__poster"
-          src={media(p.slug, 'jpg')}
+          src={media(p.clip || p.slug, 'jpg')}
           alt=""
           loading="lazy"
           decoding="async"
@@ -72,7 +72,7 @@ function Frame({
         ref={vid}
         className="reel__video"
         data-shown={shown || undefined}
-        src={wantSrc ? media(p.slug, 'mp4') : undefined}
+        src={wantSrc ? media(p.clip || p.slug, 'mp4') : undefined}
         muted
         playsInline
         loop
@@ -85,7 +85,7 @@ function Frame({
         <button
           type="button"
           className="reel__toggle"
-          aria-label={p.name}
+          aria-label={p.shows || p.name}
           aria-pressed={manual}
           onClick={() => setManual((m) => !m)}
         />
@@ -174,7 +174,8 @@ export function Projects() {
   useEffect(() => {
     const tr = track.current
     if (!tr) return
-    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.25 })
+    // entries can arrive batched (out, then in): only the last one is current
+    const io = new IntersectionObserver((es) => setOnScreen(es[es.length - 1].isIntersecting), { threshold: 0.25 })
     io.observe(tr)
     return () => io.disconnect()
   }, [wide])
@@ -272,6 +273,7 @@ export function Projects() {
                   data-reveal-item
                 >
                   <Frame
+                    key={p.clip} /* a language switch swaps the clip: start again from its poster */
                     p={p}
                     load={Math.abs(i - active) <= 1}
                     play={onScreen && i === active}
