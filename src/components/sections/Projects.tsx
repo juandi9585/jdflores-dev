@@ -47,28 +47,68 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 /* On a phone the neighbours stand behind the active frame, at both sides. Each
    page of the carousel still scrolls as usual; only its frame is drawn nearer.
    The ring is closed, so the first frame has the last one at its left.
-   Written straight on the frames, not as custom properties: those are inherited
-   and made every scroll frame restyle each card whole. */
-function fanOut(tr: HTMLElement, on: boolean) {
+   The browser itself ties the frames to the scroll (ScrollTimeline). Moving them
+   from a scroll event lands a frame late, and the cards shake back and forth;
+   that path is only the fallback where ScrollTimeline is missing. */
+function fanOut(tr: HTMLElement): () => void {
   const w = tr.clientWidth
-  const at = tr.scrollLeft / w
-  const step = Math.min(w * 0.36, 260)
-  const cells = tr.querySelectorAll<HTMLElement>('.reel__item')
+  const cells = [...tr.querySelectorAll<HTMLElement>('.reel__item')]
+  const frames = cells.map((c) => c.querySelector<HTMLElement>('.reel__frame')!)
+  const widths = frames.map((f) => f.offsetWidth)
   const n = cells.length
-  cells.forEach((c, i) => {
-    const frame = c.firstElementChild as HTMLElement
-    const d = i - at
-    const near = d - n * Math.round(d / n)
+  const step = Math.min(w * 0.36, 260)
+  const nearOf = (i: number, at: number) => i - at - n * Math.round((i - at) / n)
+  const pose = (i: number, at: number) => {
+    const near = nearOf(i, at)
     const far = Math.abs(near)
     const k = Math.min(1, far)
-    const gone = on && far > 1.7 // faded out: not there to be tapped, nor worth restyling again
-    if (gone && c.hasAttribute('data-far')) return
-    c.toggleAttribute('data-far', gone)
-    c.style.zIndex = on ? String(Math.round(100 - far * 10)) : ''
-    frame.style.transform = on ? `translateX(${near * step - d * w}px) scale(${1 - k * 0.14})` : ''
-    // one neighbour per side: the next ones would only show through it
-    frame.style.opacity = on ? String((1 - k * 0.4) * Math.max(0, Math.min(1, 2.6 - 1.6 * far))) : ''
-  })
+    // halfway, where they trade places, the two cards stand just clear of each other
+    const other = widths[(i + (near > 0 ? n - 1 : 1)) % n]
+    const part = Math.max(0, ((widths[i] + other) * 0.465 + 8 - step) / 2) * 4 * k * (1 - k)
+    return {
+      card: {
+        transform: `translateX(${near * step + Math.sign(near) * part - (i - at) * w}px) scale(${1 - k * 0.14})`,
+        opacity: Math.max(0, Math.min(1, 2.6 - 1.6 * far)), // one neighbour per side
+      },
+      veil: { opacity: k * 0.5 },
+    }
+  }
+
+  const Timeline = (window as unknown as { ScrollTimeline?: new (o: object) => AnimationTimeline }).ScrollTimeline
+  const runs: Animation[] = []
+  if (Timeline) {
+    const timeline = new Timeline({ source: tr, axis: 'x' })
+    const stops = Array.from({ length: (n - 1) * 10 + 1 }, (_, s) => s / 10)
+    frames.forEach((f, i) => {
+      const poses = stops.map((at) => pose(i, at))
+      runs.push(f.animate(poses.map((p) => p.card), { timeline, fill: 'both' }))
+      runs.push(f.animate(poses.map((p) => p.veil), { timeline, fill: 'both', pseudoElement: '::after' }))
+    })
+  }
+  const place = () => {
+    const at = tr.scrollLeft / w
+    cells.forEach((c, i) => {
+      const far = Math.abs(nearOf(i, at))
+      c.style.zIndex = String(n - Math.round(far))
+      c.toggleAttribute('data-far', far > 1.5) // faded out: not there to be tapped either
+      if (Timeline) return
+      const p = pose(i, at)
+      frames[i].style.transform = p.card.transform
+      frames[i].style.opacity = String(p.card.opacity)
+      frames[i].style.setProperty('--veil', String(p.veil.opacity))
+    })
+  }
+  place()
+  tr.addEventListener('scroll', place, { passive: true })
+  return () => {
+    tr.removeEventListener('scroll', place)
+    runs.forEach((r) => r.cancel())
+    cells.forEach((c, i) => {
+      c.style.zIndex = ''
+      c.removeAttribute('data-far')
+      frames[i].removeAttribute('style')
+    })
+  }
 }
 
 /* The dialog is always rendered: closed, it sits inside the frame as the small
@@ -78,6 +118,7 @@ function fanOut(tr: HTMLElement, on: boolean) {
 function Frame({
   p,
   load,
+  preload,
   play,
   open,
   hint,
@@ -89,6 +130,8 @@ function Frame({
 }: {
   p: Project
   load: boolean
+  /** fetch it before its turn, so it arrives showing its first frame and not a still from later on */
+  preload: boolean
   play: boolean
   open: boolean
   /** spell out what the corner button does, while nobody has used it */
@@ -184,9 +227,10 @@ function Frame({
             muted
             playsInline
             loop
-            preload="none"
+            preload={preload ? 'auto' : 'none'}
             aria-hidden="true"
             tabIndex={-1}
+            onLoadedData={() => setShown(true)}
             onPlaying={() => setShown(true)}
           />
         </div>
@@ -273,14 +317,10 @@ export function Projects() {
       if (raf) return
       raf = requestAnimationFrame(() => {
         raf = 0
-        update()
+        measure()
       })
     }
-    const update = () => {
-      measure()
-      fanOut(tr, !wide)
-    }
-    update()
+    measure()
     tr.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => {
@@ -288,7 +328,25 @@ export function Projects() {
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [measure, wide, items]) // items: a language switch mounts new frames
+  }, [measure, wide])
+
+  useLayoutEffect(() => {
+    const tr = track.current
+    if (!tr || wide) return
+    let undo = fanOut(tr)
+    // the observer sees real size changes, not the address bar sliding away
+    let first = true
+    const ro = new ResizeObserver(() => {
+      if (first) return void (first = false)
+      undo()
+      undo = fanOut(tr)
+    })
+    ro.observe(tr)
+    return () => {
+      ro.disconnect()
+      undo()
+    }
+  }, [wide, items]) // items: a language switch mounts new frames
 
   // is the reel on screen at all (against the viewport, not the track)
   useEffect(() => {
@@ -378,6 +436,7 @@ export function Projects() {
             tabIndex={0}
             onKeyDown={onKey}
           >
+            <div className="reel__strip" style={{ width: wide ? undefined : `${n * 100}%` }}>
             {items.map((p, i) => {
               const links = linksOf(p)
               const shownLinks = wide ? links : links.filter((l) => l !== links[0])
@@ -393,6 +452,7 @@ export function Projects() {
                     key={p.clip} /* a language switch swaps the clip: start again from its poster */
                     p={p}
                     load={Math.abs(i - active) <= 1 || i === zoomed}
+                    preload={!wide && onScreen && !reduced}
                     /* under reduced motion nothing plays until the visitor enlarges it */
                     play={zoomed === null ? onScreen && !reduced && i === active : i === zoomed}
                     open={i === zoomed}
@@ -422,6 +482,7 @@ export function Projects() {
                 </article>
               )
             })}
+            </div>
           </div>
 
           {!wide && (

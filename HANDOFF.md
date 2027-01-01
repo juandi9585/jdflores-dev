@@ -824,14 +824,19 @@ versión con el marco grande tampoco le sirvió: no cabían el video entero, el 
 - **Ampliar:** todo el marco es un botón. El `<dialog>` está siempre montado: cerrado es el video
   pequeño y `showModal()` sube ese mismo elemento, así que no se corta ni se recarga. El vuelo es
   FLIP con WAAPI y se puede invertir a mitad. Cierra con la X, un toque, Escape o atrás en Android.
-- **Videos apaisados en un teléfono vertical:** giran 90° para usar el alto.
+- **Videos apaisados:** se amplían derechos, al ancho de la pantalla; girando el teléfono la llenan.
+  Se probó a girarlos 90° y JD lo leyó como un error.
 - **Pista:** la chapa de la esquina despliega «Ampliar» al llegar a cada proyecto, hasta que se usa
   una vez. Con movimiento reducido la palabra queda fija y el video solo corre ampliado.
 - **Vecinos a los lados (móvil):** el anterior y el siguiente asoman detrás del activo, más pequeños y
   apagados; un toque los trae al frente. Cada página del carrusel se desliza como siempre y
   `fanOut()` solo dibuja su marco más cerca. El anillo es cerrado: el primero tiene al último a su
   izquierda.
-- **Rendimiento:** escribir el abanico como variables CSS costaba un tercio de los fotogramas (se
-  heredan y obligan a recalcular cada tarjeta). Ahora va directo en cada marco y los lejanos no se
-  tocan. Con la CPU frenada 4x, deslizar va a 57 fps (publicado: 59); con 6x, a 42 (publicado: 53).
+- **Sin temblor:** el abanico va atado al scroll con `ScrollTimeline`. Moverlo desde el evento de
+  scroll llega un cuadro tarde y la tarjeta retrocedía hasta 9 px unas 25 veces por deslizamiento; eso
+  queda solo como respaldo donde no existe la API. `.reel__strip` mide páginas exactas: si un vecino
+  alarga el scroll, todo se descentra. Un `!important` sobre opacity o transform devuelve el temblor.
+- **Cruces limpios:** los vecinos se apagan con un velo (`::after`), no con transparencia, y las
+  tarjetas se separan a mitad de camino. Su video se precarga para no fundirse con la miniatura.
+- **Revisar animaciones cuadro a cuadro** (30 por segundo), no con una hoja de un cuadro por segundo.
 - **Al probar:** `Input.synthesizeScrollGesture` no mueve el reel; usar `Input.dispatchTouchEvent`.
