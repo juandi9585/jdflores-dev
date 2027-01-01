@@ -363,6 +363,13 @@
 .hero__nobreak {
   white-space: nowrap;
 }
+.hero__haze {
+  display: none;
+}
+.hero__btn {
+  display: inline-flex;
+  position: relative;
+}
 .hero__cta {
   display: flex;
   flex-wrap: wrap;

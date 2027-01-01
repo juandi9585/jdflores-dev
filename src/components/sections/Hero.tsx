@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { LINKS } from '../../i18n/content'
 import { decor, LazyViz } from '../originkit/LazyViz'
@@ -82,6 +82,16 @@ function useIntro(theme: string) {
 
   return nameRef
 }
+
+/* Two out-of-focus copies for the light entrance (motion.css); display: none otherwise. */
+function Haze({ className = '', children }: { className?: string; children: ReactNode }) {
+  return ['hero__haze', 'hero__haze hero__haze--near'].map((level) => (
+    <span key={level} className={level} aria-hidden="true">
+      <span className={`hero__soft ${className}`}>{children}</span>
+    </span>
+  ))
+}
+
 export function Hero() {
   const { t, lang } = useI18n()
   const h = t.hero
@@ -93,6 +103,20 @@ export function Hero() {
   const { theme } = useTheme()
   const nameRef = useIntro(theme)
   let n = 0
+  const primary = (
+    <>
+      {h.ctaPrimary}
+      <ArrowRight className="btn__arrow" />
+    </>
+  )
+  const thesis = h.thesis.map((seg, i) => (
+    <span key={i} className={seg.accent ? 'text-amber' : undefined}>
+      {/* a compound like "full-stack" must not split across lines at its hyphen */}
+      {seg.t.split(/([^ ]+-[^ ]+)/).map((part, j) =>
+        j % 2 ? <span key={j} className="hero__nobreak">{part}</span> : part,
+      )}
+    </span>
+  ))
 
   return (
     <section className="hero" id="top">
@@ -126,8 +150,8 @@ export function Hero() {
                   {wi > 0 && ' '}
                   <span className="w">
                     {Array.from(word).map((ch, ci) => (
-                      <span key={ci} className="ch" style={{ '--i': n++ } as React.CSSProperties}>
-                        {ch}
+                      <span key={ci} className="ch" data-c={ch} style={{ '--i': n++ } as React.CSSProperties}>
+                        <span className="ch__ink">{ch}</span>
                       </span>
                     ))}
                   </span>
@@ -137,24 +161,23 @@ export function Hero() {
           </h1>
 
           <p className="hero__thesis">
-            {h.thesis.map((seg, i) => (
-              <span key={i} className={seg.accent ? 'text-amber' : undefined}>
-                {/* a compound like "full-stack" must not split across lines at its hyphen */}
-                {seg.t.split(/([^ ]+-[^ ]+)/).map((part, j) =>
-                  j % 2 ? <span key={j} className="hero__nobreak">{part}</span> : part,
-                )}
-              </span>
-            ))}
+            <span className="hero__ink">{thesis}</span>
+            <Haze>{thesis}</Haze>
           </p>
 
           <div className="hero__cta">
-            <a href="#contact" className="btn btn--primary">
-              {h.ctaPrimary}
-              <ArrowRight className="btn__arrow" />
-            </a>
-            <a href={resumeHref} className="btn" download>
-              {h.ctaSecondary}
-            </a>
+            <span className="hero__btn">
+              <a href="#contact" className="btn btn--primary">
+                {primary}
+              </a>
+              <Haze className="btn btn--primary">{primary}</Haze>
+            </span>
+            <span className="hero__btn">
+              <a href={resumeHref} className="btn" download>
+                {h.ctaSecondary}
+              </a>
+              <Haze className="btn">{h.ctaSecondary}</Haze>
+            </span>
           </div>
         </div>
 
