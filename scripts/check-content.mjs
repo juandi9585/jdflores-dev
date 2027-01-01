@@ -27,7 +27,7 @@ const CONTENT = {
   about: { title: 's', body: ['s'], signature: 's' },
   impact: { title: 's', lead: 's', metrics: 'metrics' },
   projects: {
-    title: 's', body: 's', prev: 's', next: 's', of: 's', open: 's', code: 's', demo: 's',
+    title: 's', body: 's', prev: 's', next: 's', of: 's', open: 's', code: 's', demo: 's', expand: 's', close: 's',
     items: [{ slug: 's', name: 's', line: 's', stack: 's', frame: 's', live: 's?', code: 's?', demo: 'b?', clip: 's?', shows: 's?' }],
   },
   trajectory: {

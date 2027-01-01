@@ -1631,7 +1631,7 @@
 }
 .reel {
   --reel-h: min(560px, 62vh);
-  --frame-r: 28px;
+  --frame-r: 16px;
 }
 
 /* ---- track (shared) ---- */
@@ -1666,13 +1666,16 @@
 .reel__frame {
   position: relative;
   flex: none;
-  overflow: hidden;
+  /* the aspect ratio belongs to the picture, not to picture plus border:
+     otherwise the video is cropped at the sides to fill what the border took */
+  box-sizing: content-box;
   background: var(--ink-2);
-  border: 1px solid var(--line);
+  border: var(--frame-b, 1px) solid var(--line);
   border-radius: var(--frame-r);
 }
 .reel__frame[data-frame='desktop'] {
   --frame-r: 12px;
+  box-sizing: border-box;
 }
 .reel__poster,
 .reel__video {
@@ -1690,17 +1693,185 @@
 .reel__video[data-shown] {
   opacity: 1;
 }
-.reel__toggle {
+/* ---- enlarge: the same element, small in the frame or full in the top layer ---- */
+.reel__screen {
+  position: absolute;
+  inset: 0;
+  display: block; /* closed, it is still the small video */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  background: transparent;
+}
+.reel__clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--frame-r) - var(--frame-b, 1px));
+}
+.reel__screen[open] {
+  --w: min(100vw - 16px, (100svh - 16px) * 390 / 844);
+  --h: calc(var(--w) * 844 / 390);
+  position: fixed;
+  overflow: hidden;
+  cursor: zoom-out;
+  outline: none;
+  /* the page stays put under a finger; pinching in still works */
+  touch-action: pinch-zoom;
+}
+.reel__screen[open] .reel__clip {
+  inset: auto;
+  left: 50%;
+  top: 50svh;
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  border-radius: 12px;
+}
+.reel__frame[data-frame='desktop'] .reel__screen[open] {
+  --w: min(100vw - 16px, (100svh - 16px) * 1.6);
+  --h: calc(var(--w) / 1.6);
+}
+/* a wide screen on an upright phone gains nothing by filling the width, so it
+   turns on its side and takes the height; turning the phone sets it straight */
+@media (max-width: 900px) and (orientation: portrait) {
+  .reel__frame[data-frame='desktop'] .reel__screen[open] {
+    --w: min((100vw - 16px) * 1.6, 100svh - 16px);
+  }
+  .reel__frame[data-frame='desktop'] .reel__screen[open] .reel__clip {
+    rotate: 90deg;
+  }
+}
+.reel__screen::backdrop {
+  background: rgba(6, 8, 12, 0.92);
+  touch-action: pinch-zoom;
+  animation: reel-dim 0.3s var(--ease-out, ease-out);
+  transition: opacity 0.3s;
+}
+.reel__screen[data-closing]::backdrop {
+  opacity: 0;
+}
+@keyframes reel-dim {
+  from {
+    opacity: 0;
+  }
+}
+.reel__close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  /* on the dark scrim in both worlds, so not theme tokens */
+  color: #eceef3;
+  background: #111520;
+  border: 1px solid #3a4256;
+  border-radius: 999px;
+  cursor: pointer;
+  animation: reel-dim 0.3s 0.15s backwards;
+  transition: opacity 0.15s;
+}
+.reel__close svg {
+  width: 18px;
+  height: 18px;
+}
+.reel__close:focus-visible {
+  outline: 2px solid #eceef3;
+  outline-offset: 2px;
+}
+.reel__screen[data-closing] .reel__close {
+  opacity: 0;
+}
+
+/* the whole frame is the button; the badge on its corner says so */
+.reel__zoom {
   position: absolute;
   inset: 0;
   padding: 0;
   border: 0;
+  border-radius: inherit;
   background: transparent;
-  cursor: pointer;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
 }
-.reel__toggle:focus-visible {
+.reel__zoom:focus-visible {
   outline: 2px solid var(--amber);
-  outline-offset: -4px;
+  outline-offset: 3px;
+}
+.reel__badge {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 11px;
+  font-family: var(--font-label);
+  font-size: var(--step--1);
+  font-weight: var(--label-weight);
+  line-height: 1;
+  color: var(--bone);
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+.reel__badge svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.reel__zoom:active .reel__badge {
+  scale: 0.92;
+}
+.reel__badge-text {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns var(--dur) var(--ease-arrive);
+}
+.reel__badge-text > span {
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 0.3em;
+  white-space: nowrap;
+}
+.reel__badge-text > span::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+}
+.reel__badge[data-hint] .reel__badge-text {
+  animation: reel-hint 3.8s 0.7s var(--ease-arrive);
+}
+/* the label opens, stays long enough to be read, and folds into the icon */
+@keyframes reel-hint {
+  0%,
+  100% {
+    grid-template-columns: 0fr;
+  }
+  15%,
+  85% {
+    grid-template-columns: 1fr;
+  }
+}
+@media (hover: hover) {
+  .reel__zoom:hover .reel__badge-text {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel__badge-text {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---- caption ---- */
@@ -1891,6 +2062,11 @@
   border-color: var(--amber);
 }
 
+/* only the active frame, or the one under the pointer, offers to enlarge */
+.reel--wide .reel__item:not([data-active]) .reel__zoom:not(:hover, :focus-visible) .reel__badge {
+  opacity: 0;
+}
+
 /* ---- narrow: title row, carousel, thumb-zone transport ---- */
 .reel--narrow {
   display: flex;
@@ -1922,9 +2098,10 @@
   scroll-snap-stop: always;
 }
 .reel--narrow .reel__frame {
-  /* the width follows the screen's height too, so frame, caption and
-     transport share one phone screen */
-  width: min(78vw, 300px, calc((100svh - 25rem) * 390 / 844));
+  /* as large as fits whole between the nav and the action bar; the caption
+     follows below. Sharing one screen with it left the frame a quarter of the
+     width on a phone whose browser bars eat the height */
+  width: min(72vw, 300px, calc((100svh - 10rem) * 390 / 844));
   aspect-ratio: 390 / 844;
 }
 .reel--narrow .reel__frame[data-frame='desktop'] {

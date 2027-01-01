@@ -87,6 +87,8 @@
     "open": "Abrir",
     "code": "Código",
     "demo": "Probar la demo",
+    "expand": "Ampliar",
+    "close": "Cerrar",
     "items": [
       {
         "slug": "ajedrez",

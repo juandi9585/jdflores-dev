@@ -117,6 +117,8 @@ collections:
               - { name: open, label: 'Enlace: abrir', widget: string, i18n: true }
               - { name: code, label: 'Enlace: código', widget: string, i18n: true }
               - { name: demo, label: 'Enlace: demo', widget: string, i18n: true }
+              - { name: expand, label: 'Botón: ampliar video', widget: string, i18n: true }
+              - { name: close, label: 'Botón: cerrar video', widget: string, i18n: true }
               - name: items
                 label: Proyectos
                 label_singular: Proyecto

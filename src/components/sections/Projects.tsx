@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useReveal } from '../../hooks/useReveal'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useWideViewport } from '../../hooks/useMediaQuery'
 import type { Project } from '../../i18n/content'
-import { ArrowLeft, ArrowRight, ArrowUpRight } from '../ui/Icon'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Close, Expand } from '../ui/Icon'
 
 /* Composition: the reel. The section opens the way a film does, with a leader
    (title, one sentence, a counter and the transport) ahead of the frames. On a
@@ -26,70 +26,154 @@ const media = (slug: string, ext: 'mp4' | 'jpg') => `${BASE}projects/${slug}.${e
 
 type Link = { href: string; label: string; kind: 'live' | 'code' }
 
+/** Where the small frame sits, as seen from the enlarged clip: what the flight starts from and lands on. */
+function poseOf(frame: HTMLElement, clip: HTMLElement): Keyframe {
+  const f = frame.getBoundingClientRect()
+  const c = clip.getBoundingClientRect()
+  const scale = frame.clientWidth / clip.offsetWidth
+  return {
+    translate: `${f.left + f.width / 2 - c.left - c.width / 2}px ${f.top + f.height / 2 - c.top - c.height / 2}px`,
+    rotate: '0deg',
+    scale: String(scale),
+    borderRadius: `${parseFloat(getComputedStyle(frame).borderTopLeftRadius) / scale}px`,
+  }
+}
+const restOf = (clip: HTMLElement): Keyframe => {
+  const s = getComputedStyle(clip)
+  return { translate: '0px 0px', rotate: s.rotate === 'none' ? '0deg' : s.rotate, scale: '1', borderRadius: s.borderRadius }
+}
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
+
+/* The dialog is always rendered: closed, it sits inside the frame as the small
+   video; showModal() lifts that same element into the top layer, so the video
+   enlarges without stopping or reloading. Escape, Android's back gesture, the
+   focus trap and returning the focus all come from <dialog>. */
 function Frame({
   p,
   load,
   play,
+  open,
+  hint,
   reduced,
+  labels,
+  onOpen,
+  onClosed,
 }: {
   p: Project
   load: boolean
   play: boolean
+  open: boolean
+  /** spell out what the corner button does, while nobody has used it */
+  hint: boolean
   reduced: boolean
+  labels: { expand: string; close: string }
+  onOpen: () => void
+  onClosed: () => void
 }) {
+  const box = useRef<HTMLDivElement>(null)
+  const dlg = useRef<HTMLDialogElement>(null)
+  const clip = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
+  const flight = useRef<Animation | null>(null)
   const [shown, setShown] = useState(false)
   const [posterOk, setPosterOk] = useState(true)
-  // under reduced motion nothing plays until the visitor taps the frame
-  const [manual, setManual] = useState(false)
-  const running = reduced ? manual : play
-  const wantSrc = load || manual
+  const what = p.shows || p.name
 
   useEffect(() => {
     const v = vid.current
-    if (!v || !wantSrc) return
-    if (running) v.play().catch(() => {}) // refused or missing: the poster stays
+    if (!v || !load) return
+    if (play) v.play().catch(() => {}) // refused or missing: the poster stays
     else v.pause()
-  }, [running, wantSrc])
+  }, [play, load])
+
+  useLayoutEffect(() => {
+    const d = dlg.current
+    if (!open || !d || d.open) return
+    d.showModal()
+    if (reduced || !box.current || !clip.current) return
+    flight.current = clip.current.animate([poseOf(box.current, clip.current), restOf(clip.current)], {
+      duration: 480,
+      easing: EASE,
+      fill: 'backwards',
+    })
+  }, [open, reduced])
+
+  const shut = () => {
+    const d = dlg.current
+    if (!d?.open || d.dataset.closing !== undefined) return
+    if (reduced || !box.current || !clip.current) return d.close()
+    d.dataset.closing = ''
+    const a = flight.current
+    if (a?.playState === 'running') a.reverse() // closed halfway: fly back from where it is
+    else
+      flight.current = clip.current.animate([restOf(clip.current), poseOf(box.current, clip.current)], {
+        duration: 340,
+        easing: EASE,
+        fill: 'forwards',
+      })
+    const done = () => d.close()
+    flight.current?.finished.then(done, done)
+  }
 
   return (
-    <div
-      className="reel__frame"
-      data-frame={p.frame}
-      {...(reduced ? {} : { role: 'img', 'aria-label': p.shows || p.name })}
-    >
-      {posterOk && (
-        <img
-          className="reel__poster"
-          src={media(p.clip || p.slug, 'jpg')}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setPosterOk(false)}
-        />
-      )}
-      <video
-        ref={vid}
-        className="reel__video"
-        data-shown={shown || undefined}
-        src={wantSrc ? media(p.clip || p.slug, 'mp4') : undefined}
-        muted
-        playsInline
-        loop
-        preload="none"
-        aria-hidden="true"
-        tabIndex={-1}
-        onPlaying={() => setShown(true)}
-      />
-      {reduced && (
-        <button
-          type="button"
-          className="reel__toggle"
-          aria-label={p.shows || p.name}
-          aria-pressed={manual}
-          onClick={() => setManual((m) => !m)}
-        />
-      )}
+    <div className="reel__frame" data-frame={p.frame} ref={box}>
+      <dialog
+        ref={dlg}
+        className="reel__screen"
+        aria-label={what}
+        aria-hidden={!open || undefined}
+        onClick={shut}
+        onKeyDown={(e) => e.stopPropagation()} /* the arrows move the reel, not what is over it */
+        onCancel={(e) => {
+          e.preventDefault()
+          shut()
+        }}
+        onClose={() => {
+          delete dlg.current?.dataset.closing
+          flight.current?.cancel()
+          flight.current = null
+          onClosed()
+        }}
+      >
+        <div className="reel__clip" ref={clip}>
+          {posterOk && (
+            <img
+              className="reel__poster"
+              src={media(p.clip || p.slug, 'jpg')}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setPosterOk(false)}
+            />
+          )}
+          <video
+            ref={vid}
+            className="reel__video"
+            data-shown={shown || undefined}
+            src={load ? media(p.clip || p.slug, 'mp4') : undefined}
+            muted
+            playsInline
+            loop
+            preload="none"
+            aria-hidden="true"
+            tabIndex={-1}
+            onPlaying={() => setShown(true)}
+          />
+        </div>
+        {open && (
+          <button type="button" className="reel__close" aria-label={labels.close}>
+            <Close />
+          </button>
+        )}
+      </dialog>
+      <button type="button" className="reel__zoom" aria-label={`${labels.expand}. ${what}`} aria-haspopup="dialog" onClick={onOpen}>
+        <span className="reel__badge" data-hint={hint || undefined}>
+          <span className="reel__badge-text">
+            <span>{labels.expand}</span>
+          </span>
+          <Expand />
+        </span>
+      </button>
     </div>
   )
 }
@@ -115,6 +199,8 @@ export function Projects() {
 
   const [active, setActive] = useState(0)
   const [onScreen, setOnScreen] = useState(false)
+  const [zoomed, setZoomed] = useState<number | null>(null)
+  const [everZoomed, setEverZoomed] = useState(false)
 
   const linksOf = (p: Project): Link[] => {
     const out: Link[] = []
@@ -275,9 +361,18 @@ export function Projects() {
                   <Frame
                     key={p.clip} /* a language switch swaps the clip: start again from its poster */
                     p={p}
-                    load={Math.abs(i - active) <= 1}
-                    play={onScreen && i === active}
+                    load={Math.abs(i - active) <= 1 || i === zoomed}
+                    /* under reduced motion nothing plays until the visitor enlarges it */
+                    play={zoomed === null ? onScreen && !reduced && i === active : i === zoomed}
+                    open={i === zoomed}
+                    hint={!everZoomed && onScreen && i === active}
                     reduced={reduced}
+                    labels={pr}
+                    onOpen={() => {
+                      setZoomed(i)
+                      setEverZoomed(true)
+                    }}
+                    onClosed={() => setZoomed(null)}
                   />
                   <div className="reel__cap">
                     <h3 className="reel__name">{p.name}</h3>

@@ -86,6 +86,8 @@ export type Content = {
     open: string
     code: string
     demo: string
+    expand: string
+    close: string
     items: Project[]
   }
   trajectory: { title: string; lead: string; nowLabel: string; roles: Role[] }

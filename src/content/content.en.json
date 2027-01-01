@@ -87,6 +87,8 @@
     "open": "Open",
     "code": "Code",
     "demo": "Try the demo",
+    "expand": "Expand",
+    "close": "Close",
     "items": [
       {
         "slug": "ajedrez",

@@ -54,6 +54,26 @@ export function ArrowUpRight({ className }: IconProps) {
   )
 }
 
+export function Expand({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M9.5 2.5h4v4" />
+      <path d="M13.5 2.5 9.25 6.75" />
+      <path d="M6.5 13.5h-4v-4" />
+      <path d="M2.5 13.5 6.75 9.25" />
+    </svg>
+  )
+}
+
+export function Close({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="m3.5 3.5 9 9" />
+      <path d="m12.5 3.5-9 9" />
+    </svg>
+  )
+}
+
 export function ArrowLeft({ className }: IconProps) {
   return (
     <svg {...base} className={className}>

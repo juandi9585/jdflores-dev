@@ -613,15 +613,16 @@
    The leader is a shallow slip of glass, like the claims.
    --------------------------------------------------------- */
 :root[data-theme='light'] .reel__frame {
-  --frame-r: 34px;
-  border: 5px solid rgba(255, 255, 255, 0.92);
+  --frame-r: 18px;
+  --frame-b: 4px;
+  border-color: rgba(255, 255, 255, 0.92);
   background: var(--glass);
   box-shadow:
     inset 0 0 0 1px rgba(0, 121, 191, 0.18),
     0 10px 28px rgba(0, 74, 117, 0.18);
 }
 :root[data-theme='light'] .reel__frame[data-frame='desktop'] {
-  --frame-r: 16px;
+  --frame-r: 14px;
 }
 :root[data-theme='light'] .reel--wide .reel__item[data-active] .reel__frame {
   border-color: rgba(255, 255, 255, 0.92);

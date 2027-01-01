@@ -807,6 +807,21 @@ por su conector MCP: mira el tablero, analiza, dibuja una flecha y juega la vari
   usuario de prueba nuevo en cada toma. El panel del chat es propio, no imita a ningún asistente.
 - **Un video por idioma.** Campos opcionales de un proyecto: `clip` (nombre del mp4 y el jpg cuando
   cambian con el idioma) y `shows` (qué se ve, para lectores de pantalla). Están en el editor.
-- **Letra del chat a 21 px sobre 390:** en un teléfono el marco mide unos 205 px de ancho.
+- **Letra del chat a 21 px sobre 390:** en un teléfono el marco medía entonces unos 205 px de ancho (ahora más, ver §22).
 - **Arreglado de paso:** el video activo a veces no arrancaba (3 de 36 cargas). El observador leía el
   primer aviso del lote en vez del último. Tras el arreglo, 40 de 40.
+
+## 22. Marco más grande y ampliable en el reel (2026-12-31)
+JD vio el reel en su teléfono: el marco era una cápsula estrecha y cortaba el contenido.
+
+- **Tamaño:** en móvil el marco reservaba 25rem para que la ficha cupiera en la misma pantalla; con
+  las barras del navegador quedaba en un cuarto del ancho. Ahora reserva 10rem y la ficha va debajo.
+- **Sin recorte:** los marcos de teléfono usan `box-sizing: content-box`. La proporción es la del
+  video, no la del video más el borde. Radio de 28/34 px a 16/18 px, también en escritorio.
+- **Ampliar:** todo el marco es un botón. El `<dialog>` está siempre montado: cerrado es el video
+  pequeño y `showModal()` sube ese mismo elemento, así que no se corta ni se recarga. El vuelo es
+  FLIP con WAAPI y se puede invertir a mitad. Cierra con la X, un toque, Escape o atrás en Android.
+- **Videos apaisados en un teléfono vertical:** giran 90° para usar el alto.
+- **Pista:** la chapa de la esquina despliega «Ampliar» al llegar a cada proyecto, hasta que se usa
+  una vez. Con movimiento reducido la palabra queda fija y el video solo corre ampliado.
+- **Al probar:** `Input.synthesizeScrollGesture` no mueve el reel; usar `Input.dispatchTouchEvent`.
