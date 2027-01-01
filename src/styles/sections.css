@@ -2033,3 +2033,27 @@
     border-color: var(--line);
   }
 }
+
+/* ---- first load ----
+   The sections below the projects are laid out when the reader gets near them, not
+   while the cover is opening. The heights stand in until then, so the scrollbar and
+   the menu's jumps stay right (phone first, then desktop). */
+#trajectory,
+#stack,
+#ai-first,
+#credentials,
+#contact {
+  content-visibility: auto;
+  contain-intrinsic-height: auto var(--est);
+}
+#trajectory { --est: 1620px; }
+#stack { --est: 1215px; }
+#ai-first { --est: 970px; }
+#credentials { --est: 600px; }
+#contact { --est: 1225px; }
+@media (min-width: 901px) {
+  #trajectory { --est: 2540px; }
+  #ai-first { --est: 1080px; }
+  #credentials { --est: 1675px; }
+  #contact { --est: 940px; }
+}

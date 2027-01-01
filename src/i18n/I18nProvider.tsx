@@ -29,12 +29,9 @@ function getInitialLang(): Lang {
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en')
-
-  // Resolve preferred language after mount (avoids SSR/hydration mismatch).
-  useEffect(() => {
-    setLangState(getInitialLang())
-  }, [])
+  // Resolved on the first render: there is no server markup to match, and starting
+  // in English built the whole page twice for every Spanish reader.
+  const [lang, setLangState] = useState<Lang>(getInitialLang)
 
   useEffect(() => {
     document.documentElement.lang = lang

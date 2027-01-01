@@ -908,3 +908,16 @@ En oscuro: portada 11–13 → 60, Proyectos 30–39 → 44–45.
   36–41 % → 25–31 %. Los pulsos y giros de secciones fuera de pantalla seguían vivos: `App.tsx` las marca con
   `data-away` y el CSS los pausa. La lluvia de código dibuja a 20 fps, porque sus filas avanzan cada 70–170 ms.
   Lo que queda en claro son las burbujas; da igual cuántas haya, solo quitarlas baja más.
+
+## 26. Carga inicial en móvil (2027-01-01)
+JD probó la vista previa en su Android: «mucho mejor», pero la carga desde cero seguía pesada. Medido en frío
+(CPU 4×, red lenta, GPU por software, 411×780 a DPR 2.75):
+
+- **La entrada del tema claro animaba un desenfoque** en cada letra, la frase y los botones: la GPU acumulaba
+  ~1,7 s de trabajo justo cuando llegaba la esfera. Ahora entran con transparencia. No volver a animar `filter: blur`.
+- **La página se construía dos veces en español:** el idioma se resolvía tras montar en inglés. Ahora, de entrada.
+- **La esfera se pide en cuanto corre el JS**, no tras montar la página: llega ~1 s antes.
+- **Trayectoria a Contacto usan `content-visibility: auto`** con alturas estimadas (`--est`, final de
+  `sections.css`). Si una sección cambia mucho de alto, actualizar su valor.
+- **La lluvia de código** espera 3,5 s en la primera visita: buscar la fuente japonesa bloqueaba en plena entrada.
+- **Un chunk decorativo que no se descarga** dejaba la página en blanco; `decor()` en `LazyViz.tsx` lo evita.

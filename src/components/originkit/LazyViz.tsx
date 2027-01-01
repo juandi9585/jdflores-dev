@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
 type Props = {
@@ -10,6 +10,11 @@ type Props = {
   /** shown instead of the animation when the effect is skipped */
   reducedFallback?: ReactNode
 }
+
+/** A decoration whose chunk fails to download draws nothing; unguarded, the
+ *  rejected import took the whole page down to a blank screen. */
+export const decor = <T extends ComponentType<any>>(chunk: Promise<{ default: T }>) =>
+  chunk.catch(() => ({ default: (() => null) as unknown as T }))
 
 /**
  * Mounts a heavy generative component only when it scrolls near the viewport,

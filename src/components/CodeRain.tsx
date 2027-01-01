@@ -36,8 +36,9 @@ export function CodeRain() {
   }, [dark])
 
   // Created after the theme switch, not inside it: the font probe and the first
-  // frames froze a phone for ~250 ms while the new world was opening. The hero
-  // hides the rain on arrival anyway, so nobody sees it start late.
+  // frames froze a phone for ~250 ms while the new world was opening. On a first
+  // visit it also waits for the entrance and the sphere. The hero hides the rain
+  // on arrival anyway, so nobody sees it start late.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!dark || !canvas) return
@@ -46,7 +47,7 @@ export function CodeRain() {
       rain = createRain(canvas)
       rainRef.current = rain
       setReady(true)
-    }, 800)
+    }, document.documentElement.classList.contains('intro') ? 3500 : 800)
     return () => {
       window.clearTimeout(t)
       rain?.destroy()

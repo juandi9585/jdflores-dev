@@ -194,9 +194,11 @@
 }
 
 /* ---- aquarium: surfacing ----
-   The letters of the name rise one by one out of the blur like bubbles
+   The letters of the name rise one by one out of the haze like bubbles
    clearing the surface, the rest of the screen follows through the water,
-   and the glass shelf slides up to meet it. Bubbles.tsx adds the burst. */
+   and the glass shelf slides up to meet it. Bubbles.tsx adds the burst.
+   No blur here: animating one repaints every letter on every frame, which left
+   a phone's GPU over a second behind just as the sphere arrived. */
 .intro[data-theme='light'] .hero__name .ch {
   animation: surface 1s var(--ease-arrive) both;
   animation-delay: calc(0.15s + var(--i, 0) * 45ms);
@@ -204,7 +206,7 @@
 @keyframes surface {
   from {
     transform: translateY(0.45em) scale(0.92);
-    filter: blur(10px);
+    opacity: 0.2;
   }
 }
 

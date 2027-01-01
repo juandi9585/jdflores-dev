@@ -1,12 +1,16 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { LINKS } from '../../i18n/content'
-import { LazyViz } from '../originkit/LazyViz'
+import { decor, LazyViz } from '../originkit/LazyViz'
 import { useCoarsePointer } from '../../hooks/useMediaQuery'
 import { useTheme } from '../../theme/ThemeProvider'
 import { ArrowRight, ArrowDown } from '../ui/Icon'
 
-const ParticleSphere = lazy(() => import('../originkit/ParticleSphere'))
+// asked for as soon as this file runs, not once the whole page has mounted;
+// under reduced motion it is never shown, so never downloaded
+const loadSphere = () => decor(import('../originkit/ParticleSphere'))
+const early = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : loadSphere()
+const ParticleSphere = lazy(() => early ?? loadSphere())
 
 /* Composition: masthead + status bar. There is no label above the name and no
    small descriptor beneath it — the name and the thesis are set as one

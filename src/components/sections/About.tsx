@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useReveal } from '../../hooks/useReveal'
-import { LazyViz } from '../originkit/LazyViz'
+import { decor, LazyViz } from '../originkit/LazyViz'
 import { useTheme } from '../../theme/ThemeProvider'
 
-const ReactiveLines = lazy(() => import('../originkit/ReactiveLines'))
+const ReactiveLines = lazy(() => decor(import('../originkit/ReactiveLines')))
 
 /* Composition: a strip, not a section. One sentence on who he is, with the
    result that backs it, between the first screen and the projects it leads to.

@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { useReveal } from '../../hooks/useReveal'
-import { LazyViz } from '../originkit/LazyViz'
+import { decor, LazyViz } from '../originkit/LazyViz'
 import { Disclosure } from '../ui/Disclosure'
 import { useTheme } from '../../theme/ThemeProvider'
 
-const KineticGrid = lazy(() => import('../originkit/KineticGrid'))
+const KineticGrid = lazy(() => decor(import('../originkit/KineticGrid')))
 
 /* Composition: the rail's own extremities carry the display type. The heading
    runs as a single tracked line against a hairline (a spine, not a stacked

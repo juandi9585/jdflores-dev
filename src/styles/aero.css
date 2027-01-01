@@ -636,7 +636,8 @@
   :root[data-theme='light'] .about {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(226, 235, 245, 0.74));
   }
-  :root[data-theme='light'] :is(.nav::after, .actionbar__item) {
+  :root[data-theme='light'] .nav::after,
+  :root[data-theme='light'] .actionbar__item:not(.actionbar__item--primary) {
     background: rgba(255, 255, 255, 0.97);
   }
   :root[data-theme='light'] :is(.hero__status, .about, .aifirst, .aifirst__claims, .timeline, .specsheet, .cred__table, .contact__pair, .aifirst__strip, .footer),
