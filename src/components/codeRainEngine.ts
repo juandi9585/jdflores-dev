@@ -89,7 +89,16 @@ export function createRain(canvas: HTMLCanvasElement, opts: { dpr?: number } = {
   let columns: Column[] = []
   const taken = new Set<number>()
   let raf = 0
+  let timer = 0
   let last = 0
+  // characters move a row every 70 to 170 ms: 20 frames a second draw the same rain as 60
+  const next = () => {
+    timer = window.setTimeout(() => (raf = requestAnimationFrame(frame)), 40)
+  }
+  const halt = () => {
+    window.clearTimeout(timer)
+    cancelAnimationFrame(raf)
+  }
 
   // sparse on purpose, and fewer than the bubbles: 7 on a phone, 16 on a wide screen
   const target = () => Math.round(Math.min(16, Math.max(7, w / 80)))
@@ -177,10 +186,10 @@ export function createRain(canvas: HTMLCanvasElement, opts: { dpr?: number } = {
 
   function frame(now: number) {
     // clamped, so a tab coming back from the background does not jump
-    const dt = Math.min(0.05, (now - last) / 1000)
+    const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     if (document.documentElement.hasAttribute('data-reel-moving')) {
-      raf = requestAnimationFrame(frame) // held while the projects reel is being swiped
+      next() // held while the projects reel is being swiped
       return
     }
     for (const c of columns) {
@@ -191,14 +200,14 @@ export function createRain(canvas: HTMLCanvasElement, opts: { dpr?: number } = {
         c.chars.delete(c.row - c.trail - 1)
       }
       // a few characters change while they fall
-      if (Math.random() < 0.25) {
+      if (Math.random() < 0.6) {
         const r = c.row - 1 - ((Math.random() * Math.max(1, c.trail - 1)) | 0)
         if (c.chars.has(r)) c.chars.set(r, pick(glyphs))
       }
       if ((c.row - c.trail) * cell > h) place(c, false)
     }
     paint()
-    raf = requestAnimationFrame(frame)
+    next()
   }
 
   const ro = new ResizeObserver(() => {
@@ -215,17 +224,17 @@ export function createRain(canvas: HTMLCanvasElement, opts: { dpr?: number } = {
       raf = requestAnimationFrame(frame)
     },
     stop() {
-      cancelAnimationFrame(raf)
+      halt()
       if (mode === 'run') mode = 'off'
     },
     still() {
-      cancelAnimationFrame(raf)
+      halt()
       mode = 'still'
       if (!w) resize()
       paint()
     },
     destroy() {
-      cancelAnimationFrame(raf)
+      halt()
       ro.disconnect()
       mode = 'off'
       columns = []

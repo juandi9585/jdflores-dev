@@ -418,6 +418,12 @@
   height: 1.05em;
   animation: cueNudge 2.4s var(--ease-in-out) infinite;
 }
+/* out of view (App.tsx) */
+[data-away] *,
+[data-away] *::before,
+[data-away] *::after {
+  animation-play-state: paused !important;
+}
 @keyframes cueNudge {
   0%,
   70%,

@@ -903,3 +903,8 @@ En oscuro: portada 11–13 → 60, Proyectos 30–39 → 44–45.
   desenfocan (final de `aero.css`).
 - **`ReactiveLines`** para su bucle cuando las líneas se asientan, como ya hacía `KineticGrid`.
 - **Descartado:** burbujas y lluvia de código apenas cambiaban la medida.
+- **Trabajo constante en toda la página** (JD lo nota «en todo momento», y también en el sitio publicado). Hilo
+  principal ocupado en Trayectoria y Stack con la página quieta, CPU a 1/6: oscuro 30–36 % → 13–18 %, claro
+  36–41 % → 25–31 %. Los pulsos y giros de secciones fuera de pantalla seguían vivos: `App.tsx` las marca con
+  `data-away` y el CSS los pausa. La lluvia de código dibuja a 20 fps, porque sus filas avanzan cada 70–170 ms.
+  Lo que queda en claro son las burbujas; da igual cuántas haya, solo quitarlas baja más.
