@@ -27,6 +27,11 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Close, Expand } from '../ui/Icon'
 const BASE = import.meta.env.BASE_URL
 const media = (slug: string, ext: 'mp4' | 'jpg') => `${BASE}projects/${slug}.${ext}`
 
+/* Android's in-app browsers (LinkedIn, the Claude app...) cover a video that has not played
+   yet with a grey play icon of their own, unless it has a poster. Only there: elsewhere a
+   poster would hide the first frame, which a neighbour shows so it does not jump on arrival. */
+const IN_APP = /; wv\)/.test(navigator.userAgent)
+
 type Link = { href: string; label: string; kind: 'live' | 'code' }
 
 /** Where the small frame sits, as seen from the enlarged clip: what the flight starts from and lands on. */
@@ -269,6 +274,7 @@ function Frame({
             className="reel__video"
             data-shown={shown || undefined}
             src={load ? media(p.clip || p.slug, 'mp4') : undefined}
+            poster={IN_APP ? media(p.clip || p.slug, 'jpg') : undefined}
             muted
             playsInline
             loop
