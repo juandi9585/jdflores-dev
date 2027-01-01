@@ -46,29 +46,28 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
 /* On a phone the neighbours stand behind the active frame, at both sides. Each
    page of the carousel still scrolls as usual; only its frame is drawn nearer.
-   The ring is closed, so the first frame has the last one at its left. */
-function fanOut(tr: HTMLElement) {
-  const cells = [...tr.querySelectorAll<HTMLElement>('.reel__item')]
-  const frames = cells.map((c) => c.querySelector<HTMLElement>('.reel__frame')!)
-  const n = cells.length
+   The ring is closed, so the first frame has the last one at its left.
+   Written straight on the frames, not as custom properties: those are inherited
+   and made every scroll frame restyle each card whole. */
+function fanOut(tr: HTMLElement, on: boolean) {
   const w = tr.clientWidth
-  const at = Math.max(0, Math.min(n - 1, tr.scrollLeft / w))
-  const a = Math.floor(at)
-  const heights = frames.map((f) => f.offsetHeight)
-  // the height of whatever is in front now: no neighbour may hang over its caption
-  const front = heights[a] + (heights[Math.min(a + 1, n - 1)] - heights[a]) * (at - a)
-  const step = Math.min(w * 0.42, 260)
+  const at = tr.scrollLeft / w
+  const step = Math.min(w * 0.36, 260)
+  const cells = tr.querySelectorAll<HTMLElement>('.reel__item')
+  const n = cells.length
   cells.forEach((c, i) => {
+    const frame = c.firstElementChild as HTMLElement
     const d = i - at
     const near = d - n * Math.round(d / n)
-    const k = Math.min(1, Math.abs(near))
-    c.style.setProperty('--fan-x', `${near * step - d * w}px`)
-    c.style.setProperty('--fan-y', `${(k * (front - heights[i])) / 2}px`)
-    c.style.setProperty('--fan-scale', String(1 - k * (1 - 0.86 * Math.min(1, front / heights[i]))))
+    const far = Math.abs(near)
+    const k = Math.min(1, far)
+    const gone = on && far > 1.7 // faded out: not there to be tapped, nor worth restyling again
+    if (gone && c.hasAttribute('data-far')) return
+    c.toggleAttribute('data-far', gone)
+    c.style.zIndex = on ? String(Math.round(100 - far * 10)) : ''
+    frame.style.transform = on ? `translateX(${near * step - d * w}px) scale(${1 - k * 0.14})` : ''
     // one neighbour per side: the next ones would only show through it
-    c.style.setProperty('--fan-fade', String((1 - k * 0.4) * Math.max(0, Math.min(1, 2.6 - 1.6 * Math.abs(near)))))
-    c.toggleAttribute('data-far', Math.abs(near) > 1.5) // faded out: not there to be tapped either
-    c.style.setProperty('--fan-z', String(Math.round(100 - Math.abs(near) * 10)))
+    frame.style.opacity = on ? String((1 - k * 0.4) * Math.max(0, Math.min(1, 2.6 - 1.6 * far))) : ''
   })
 }
 
@@ -279,7 +278,7 @@ export function Projects() {
     }
     const update = () => {
       measure()
-      if (!wide) fanOut(tr)
+      fanOut(tr, !wide)
     }
     update()
     tr.addEventListener('scroll', onScroll, { passive: true })
@@ -289,7 +288,7 @@ export function Projects() {
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
     }
-  }, [measure, wide])
+  }, [measure, wide, items]) // items: a language switch mounts new frames
 
   // is the reel on screen at all (against the viewport, not the track)
   useEffect(() => {
@@ -368,9 +367,6 @@ export function Projects() {
                   {active + 1} {pr.of} {n}
                 </p>
               </div>
-              <p className="reel__body" data-reveal-item>
-                {pr.body}
-              </p>
             </>
           )}
 
@@ -447,6 +443,10 @@ export function Projects() {
                   <span key={p.slug} data-on={i === active || undefined} />
                 ))}
               </div>
+              {/* after the reel: the first screen is for the clip, its name and its line */}
+              <p className="reel__body" data-reveal-item>
+                {pr.body}
+              </p>
             </>
           )}
         </div>

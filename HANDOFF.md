@@ -811,11 +811,14 @@ por su conector MCP: mira el tablero, analiza, dibuja una flecha y juega la vari
 - **Arreglado de paso:** el video activo a veces no arrancaba (3 de 36 cargas). El observador leía el
   primer aviso del lote en vez del último. Tras el arreglo, 40 de 40.
 
-## 22. Marco más grande y ampliable en el reel (2026-12-31)
-JD vio el reel en su teléfono: el marco era una cápsula estrecha y cortaba el contenido.
+## 22. Reel en móvil: todo en una pantalla, vecinos detrás y ampliable (2026-12-31)
+JD vio el reel en su teléfono: el marco era una cápsula estrecha y cortaba el contenido. Una primera
+versión con el marco grande tampoco le sirvió: no cabían el video entero, el título y la descripción.
 
-- **Tamaño:** en móvil el marco reservaba 25rem para que la ficha cupiera en la misma pantalla; con
-  las barras del navegador quedaba en un cuarto del ancho. Ahora reserva 10rem y la ficha va debajo.
+- **Tamaño:** `--band` es el alto del video en móvil: lo que dejan libre la cabecera, el título de la
+  sección, el nombre, hasta cuatro líneas de texto y la barra inferior. Comprobado de 360×600 a
+  422×740. Los videos apaisados se centran en esa misma banda, así el nombre no se mueve. Verlo en
+  grande es cosa de ampliar. El menú aterriza en el título y el texto de la sección va tras el reel.
 - **Sin recorte:** los marcos de teléfono usan `box-sizing: content-box`. La proporción es la del
   video, no la del video más el borde. Radio de 28/34 px a 16/18 px, también en escritorio.
 - **Ampliar:** todo el marco es un botón. El `<dialog>` está siempre montado: cerrado es el video
@@ -827,5 +830,8 @@ JD vio el reel en su teléfono: el marco era una cápsula estrecha y cortaba el 
 - **Vecinos a los lados (móvil):** el anterior y el siguiente asoman detrás del activo, más pequeños y
   apagados; un toque los trae al frente. Cada página del carrusel se desliza como siempre y
   `fanOut()` solo dibuja su marco más cerca. El anillo es cerrado: el primero tiene al último a su
-  izquierda. Ningún vecino supera el alto del activo, para no tapar su ficha.
+  izquierda.
+- **Rendimiento:** escribir el abanico como variables CSS costaba un tercio de los fotogramas (se
+  heredan y obligan a recalcular cada tarjeta). Ahora va directo en cada marco y los lejanos no se
+  tocan. Con la CPU frenada 4x, deslizar va a 57 fps (publicado: 59); con 6x, a 42 (publicado: 53).
 - **Al probar:** `Input.synthesizeScrollGesture` no mueve el reel; usar `Input.dispatchTouchEvent`.

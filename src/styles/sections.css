@@ -1629,6 +1629,12 @@
 .projects {
   overflow-x: clip;
 }
+@media (max-width: 900px) {
+  .projects {
+    /* the menu lands on the title row, not on the padding above it */
+    scroll-margin-top: calc(80px - var(--space-3xl));
+  }
+}
 .reel {
   --reel-h: min(560px, 62vh);
   --frame-r: 16px;
@@ -2070,6 +2076,10 @@
 
 /* ---- narrow: title row, carousel, thumb-zone transport ---- */
 .reel--narrow {
+  /* the clip's height: what one phone screen leaves once the nav, the title row,
+     the project's name, up to four lines of text and the action bar have their place.
+     Seeing it large is what enlarging is for */
+  --band: clamp(264px, 100svh - 20.75rem, 620px);
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
@@ -2096,10 +2106,10 @@
   width: 100%;
   padding-inline: var(--gutter);
   align-items: center;
+  gap: var(--space-xs);
   scroll-snap-stop: always;
   /* the active page is on top, but its empty sides let a tap reach the neighbours */
   position: relative;
-  z-index: var(--fan-z, auto);
   pointer-events: none;
 }
 .reel--narrow .reel__item > * {
@@ -2109,18 +2119,15 @@
   pointer-events: none;
 }
 .reel--narrow .reel__frame {
-  /* as large as fits whole between the nav and the action bar; the caption
-     follows below. Sharing one screen with it left the frame a quarter of the
-     width on a phone whose browser bars eat the height */
-  width: min(72vw, 300px, calc((100svh - 10rem) * 390 / 844));
+  width: calc(var(--band) * 390 / 844);
   aspect-ratio: 390 / 844;
-  /* the fan: set on scroll by fanOut() */
-  opacity: var(--fan-fade, 1);
-  transform: translate(var(--fan-x, 0), var(--fan-y, 0)) scale(var(--fan-scale, 1));
 }
 .reel--narrow .reel__frame[data-frame='desktop'] {
-  width: 100%;
+  --fw: min(80vw, var(--band) * 1.6);
+  width: var(--fw);
   aspect-ratio: 16 / 10;
+  /* centred in the same band, so the name below never moves */
+  margin-block: calc((var(--band) - var(--fw) / 1.6) / 2);
 }
 .reel--narrow .reel__cap {
   align-self: stretch;
